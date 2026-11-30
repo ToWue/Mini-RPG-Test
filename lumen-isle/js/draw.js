@@ -526,6 +526,58 @@ export function drawLighthouse(h, t, lit) {
 }
 
 // ---------- characters ----------
+// Player headwear for the different styles. Head centre (x, hy), radius 12.
+const star5 = (ctx, cx, cy, r) => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
+function hairUnder(ctx, pal, x, hy, face, side, dir) {
+  ctx.fillStyle = pal.hair;
+  if (face === 'up') circ(ctx, x, hy + 1, 12, pal.hair);
+  else if (face === 'down') { ctx.fillRect(x - 12, hy - 3, 3, 8); ctx.fillRect(x + 9, hy - 3, 3, 8); }
+  else ctx.fillRect(x - dir * 10 - 2, hy - 3, 4, 9);
+}
+function drawHeadwear(ctx, pal, x, hy, face, side, dir, t) {
+  const k = pal.head;
+  if (k === 'wizard') {
+    hairUnder(ctx, pal, x, hy, face, side, dir);
+    const lean = side ? -dir * 7 : 5, sway = Math.sin(t * 2) * 1.2;
+    ctx.fillStyle = pal.cap; ctx.beginPath(); ctx.moveTo(x - 11, hy - 5); ctx.quadraticCurveTo(x - 4, hy - 20, x + lean + sway, hy - 33); ctx.quadraticCurveTo(x + 4, hy - 20, x + 11, hy - 5); ctx.closePath(); ctx.fill();
+    ell(ctx, x - (side ? dir * 2 : 0), hy - 5, side ? 16 : 18, 4.2, pal.capD);
+    ctx.fillStyle = '#ffd84a'; if (face !== 'up') star5(ctx, x + (side ? dir * 2 : 0), hy - 15, 3.6);
+    circ(ctx, x + lean + sway, hy - 33, 2.2, '#ffd84a');
+  } else if (k === 'ranger') {
+    hairUnder(ctx, pal, x, hy, face, side, dir);
+    ell(ctx, x - (side ? dir * 1.5 : 0), hy - 5, side ? 17 : 20, side ? 4 : 5.5, pal.capD);
+    ctx.fillStyle = pal.cap; rr(ctx, x - 9.5, hy - 18, 19, 14, 6); ctx.fill();
+    ctx.fillStyle = '#3d2a17'; ctx.fillRect(x - 9.5, hy - 9, 19, 3);
+    if (face !== 'up') { ctx.fillStyle = '#e2b13c'; ctx.beginPath(); ctx.ellipse(x + (side ? -dir * 6 : 6), hy - 10, 2, 5, side ? -dir * .6 : .5, 0, Math.PI * 2); ctx.fill(); }
+  } else if (k === 'spiky') {
+    ctx.fillStyle = pal.hair;
+    if (face === 'up') circ(ctx, x, hy, 12.6, pal.hair);
+    else { ctx.beginPath(); ctx.arc(x, hy - 1, 12.8, Math.PI, 0); ctx.fill(); }
+    if (face === 'down') { ctx.fillRect(x - 12.8, hy - 2, 4, 7); ctx.fillRect(x + 8.8, hy - 2, 4, 7); }
+    if (side) ctx.fillRect(x - dir * 12.8 - 2, hy - 2, 5, 9);
+    const sp = side ? [[-10, -6, -dir * 10], [-4, -13, -dir * 9], [3, -14, -dir * 7], [9, -10, -dir * 5]] : [[-11, -5, -7], [-6, -12, -4], [0, -14, 0], [6, -12, 4], [11, -5, 7]];
+    for (const [ox, oy, tip] of sp) { const bx = x + (side ? -dir * ox : ox); ctx.beginPath(); ctx.moveTo(bx - 4, hy + oy + 4); ctx.lineTo(bx + tip * .3 + (side ? 0 : 0), hy + oy - 9); ctx.lineTo(bx + 4, hy + oy + 4); ctx.closePath(); ctx.fill(); }
+    if (face === 'down') { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x - 6, hy - 9, 5, 2); }
+  } else if (k === 'sailor') {
+    hairUnder(ctx, pal, x, hy, face, side, dir);
+    ctx.fillStyle = pal.cap; ctx.beginPath(); ctx.ellipse(x, hy - 12, 14.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.capD; rr(ctx, x - 11.5, hy - 11, 23, 7, 2.5); ctx.fill();
+    ctx.fillStyle = '#2b2a24';
+    if (face === 'down') { rr(ctx, x - 9, hy - 5, 18, 3.4, 1.7); ctx.fill(); }
+    else if (side) { rr(ctx, x + (dir > 0 ? 3 : -14), hy - 5, 11, 3.4, 1.7); ctx.fill(); }
+    if (face !== 'up') circ(ctx, x + (side ? dir * 5 : 0), hy - 7.5, 1.8, '#ffd84a');
+  } else if (k === 'hood') {
+    ctx.fillStyle = pal.cap;
+    if (face === 'up') { circ(ctx, x, hy - 1, 14.6, pal.cap); ctx.beginPath(); ctx.moveTo(x - 5, hy - 13); ctx.lineTo(x, hy - 21); ctx.lineTo(x + 5, hy - 13); ctx.fill(); }
+    else {
+      const cx = x - (side ? dir * 2 : 0);
+      ctx.beginPath(); ctx.arc(cx, hy - 1, 14.6, Math.PI * .92, Math.PI * 2.08); ctx.arc(x + (side ? dir * 3 : 0), hy + 1, 10.4, Math.PI * 2.1, Math.PI * .9, true); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx - 4, hy - 14); ctx.lineTo(cx - (side ? dir * 8 : 0), hy - 22); ctx.lineTo(cx + 4, hy - 14); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(x + (side ? dir * 3 : 0), hy + 1, 10.4, Math.PI * 1.1, Math.PI * 1.9); ctx.lineTo(x + (side ? dir * 3 : 0), hy - 4); ctx.fill();
+    }
+  }
+}
+
 export function drawChar(x, fy, face, phase, moving, pal, t, opt = {}) {
   const ctx = C();
   const bob = moving ? -Math.abs(Math.sin(phase)) * 2.5 : Math.sin(t * 2.2) * .6;
@@ -537,6 +589,13 @@ export function drawChar(x, fy, face, phase, moving, pal, t, opt = {}) {
   const by = fy - 27 + bob;
   const packW = pal.pack ? 14 : 10;
   if (side) { ctx.fillStyle = '#9b6b3f'; rr(ctx, x - dir * 13 - packW / 2, by + (pal.pack ? -4 : 2), packW, pal.pack ? 19 : 13, 4); ctx.fill(); }
+  if (pal.cape) { // cloak behind the body; it sways a little when walking
+    const sway = moving ? Math.sin(phase) * 1.5 : Math.sin(t * 2) * .5; ctx.fillStyle = pal.cape; ctx.beginPath();
+    if (face === 'up') { ctx.moveTo(x - 12, by - 1); ctx.lineTo(x + 12, by - 1); ctx.lineTo(x + 15 + sway, fy - 6); ctx.lineTo(x - 15 + sway, fy - 6); }
+    else if (side) { ctx.moveTo(x - dir * 2, by - 1); ctx.lineTo(x - dir * 11, by); ctx.lineTo(x - dir * (18 + sway), fy - 5); ctx.lineTo(x - dir * 4, fy - 8); }
+    else { ctx.moveTo(x - 12, by); ctx.lineTo(x + 12, by); ctx.lineTo(x + 15, fy - 8); ctx.lineTo(x - 15, fy - 8); }
+    ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = pal.body; rr(ctx, x - 11, by, 22, 18, 7); ctx.fill();
   ctx.fillStyle = pal.bodyL; rr(ctx, x - 9, by + 3, 5, 11, 3); ctx.fill();
   if (face === 'up') { ctx.fillStyle = '#9b6b3f'; rr(ctx, x - (pal.pack ? 12 : 9), by + (pal.pack ? -4 : 2), pal.pack ? 24 : 18, pal.pack ? 20 : 14, 5); ctx.fill(); ctx.fillStyle = '#b8854f'; ctx.fillRect(x - 6, by + 5, 12, 3); }
@@ -551,8 +610,10 @@ export function drawChar(x, fy, face, phase, moving, pal, t, opt = {}) {
     if (face === 'down') { rr(ctx, x - 14, hy - 4, 28, 24, 9); ctx.fillStyle = hc; ctx.fill(); }
     else if (side) { ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(x - dir * 12 + sway * .5, hy + 8, 6, 12, dir * .3, 0, Math.PI * 2); ctx.fill(); circ(ctx, x - dir * 9, hy + 1, 4, pal.scarf); }
   }
+  if (pal.head === 'hood') circ(ctx, x - (side ? dir * 2 : 0), hy - 1, 15, pal.capD);
   circ(ctx, x, hy, 12, skin);
-  if (pal.hat === false) {
+  if (pal.head && pal.head !== 'beanie') drawHeadwear(ctx, pal, x, hy, face, side, dir, t);
+  else if (pal.hat === false) {
     ctx.fillStyle = pal.hair;
     if (face === 'up') circ(ctx, x, hy, 12.6, pal.hair);
     else { ctx.beginPath(); ctx.arc(x, hy - 1, 12.8, Math.PI, 0); ctx.fill(); }

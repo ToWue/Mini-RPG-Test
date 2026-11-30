@@ -109,12 +109,14 @@ function renderMenu() {
     const b = document.createElement('button');
     b.className = 'ba' + (i === S.sel ? ' sel' : '') + (it.cls ? ' ' + it.cls : ''); b.disabled = !!it.disabled;
     const n = document.createElement('b'); n.textContent = it.label; b.appendChild(n);
-    if (it.sub) {
+    if (it.sub || it.type !== undefined) {
+      // second line: type chip, strong/weak badge, then power and uses
       const s = document.createElement('small');
+      if (it.type !== undefined) { const c = document.createElement('span'); c.className = 'chip ' + (it.type || 'none'); c.textContent = it.type ? TYPE_NAMES[it.type] : 'Plain'; s.appendChild(c); }
       if (it.badge) { const e = document.createElement('em'); e.className = 'eff ' + it.badge[0]; e.textContent = it.badge[1]; s.appendChild(e); }
-      s.appendChild(document.createTextNode(it.sub)); b.appendChild(s);
+      if (it.sub) it.sub.split(' \u00b7 ').forEach((part, k) => { if (k) s.appendChild(document.createTextNode(' \u00b7 ')); const g = document.createElement('span'); g.className = 'nw'; g.textContent = part; s.appendChild(g); });
+      b.appendChild(s);
     }
-    if (it.type !== undefined) { const c = document.createElement('span'); c.className = 'chip ' + (it.type || 'none'); c.textContent = it.type ? TYPE_NAMES[it.type] : 'Plain'; b.appendChild(c); }
     b.addEventListener('click', () => { if (!it.disabled) pick(i); });
     el.acts.appendChild(b);
   });

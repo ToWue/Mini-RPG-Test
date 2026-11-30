@@ -323,6 +323,24 @@ html[lang=de] #menu{grid-template-columns:152px minmax(0,1fr);width:min(452px,ca
 html[lang=de] .mi{overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
 @media (max-width:520px){html[lang=de] #menu{grid-template-columns:124px minmax(0,1fr)}html[lang=de] .mi{font-size:14px;padding-left:18px;padding-right:4px}}
 .setb span{min-width:0;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;text-align:left}
+/* goal pill: small one-liner; shows full details for a few seconds when the goal changes */
+#quest:not(.big){display:flex;align-items:center;gap:6px;min-width:0;max-width:min(300px,calc(100% - 330px));padding:5px 12px 5px 10px;border-radius:999px;opacity:.9}
+#quest:not(.big) .qw,#quest:not(.big) #qSub,#quest:not(.big) #qBonus{display:none}
+#quest:not(.big) .qh{font-size:13px;letter-spacing:0}
+#quest:not(.big) #qTxt{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.touch #quest:not(.big){max-width:calc(100% - 214px)}
+.touch #quest:not(.big) #qTxt{font-size:12px}
+#quest:not(.on){opacity:0}
+.ba small{white-space:normal;overflow:visible;line-height:1.35}
+.ba small .chip{position:static;display:inline-block;font-size:10px;padding:0 6px;margin-right:5px;vertical-align:1px}
+.ba:has(.chip) b{padding-right:0}
+.ba small .nw{white-space:nowrap}
+@media (max-width:700px){.ba small .chip:not(.none){font-size:0;padding:2px 5px}.ba small .chip:not(.none)::before{width:11px;height:11px;margin:0}}
+#creator .crk{display:grid;justify-items:center;gap:0;padding:2px 2px 4px;border-radius:14px;border:3px solid #e2d6bc;background:#f3ead6;cursor:pointer;font:inherit;color:var(--ink);width:78px}
+#creator .crk canvas{display:block}
+#creator .crk small{font-weight:900;font-size:10.5px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#creator .crk.on{border-color:var(--ink);background:#ffe9a8;box-shadow:0 0 0 3px #ffd84a}
+@media (max-width:520px){#creator .crk{width:70px}}
 </style>
 </head>
 <body>
@@ -330,7 +348,7 @@ html[lang=de] .mi{overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
   <canvas id="cv" aria-label="Lumen Isle game world"></canvas>
   <div class="tilt t"></div><div class="tilt b"></div>
   <div id="banner" class="panel"><span id="bname">Driftwood Village</span><small id="bsub">Lumen Isle</small></div>
-  <button id="quest" class="panel" aria-label="Current goal. Tap to open the map"><span class="qh">&#9733; Next</span><span id="qTxt"></span><small id="qSub"></small><small id="qBonus"></small></button>
+  <button id="quest" class="panel" aria-label="Current goal. Tap to open the map"><span class="qh"><span class="qs">&#9733;</span><span class="qw"> Goal</span></span><span id="qTxt"></span><small id="qSub"></small><small id="qBonus"></small></button>
   <div id="hint">Arrows or WASD to move, Space to talk, M for menu, N for map</div>
   <div id="toast" role="status"></div>
   <div id="mini" class="panel" role="button" aria-label="Mini map. Tap for a bigger map"><canvas id="miniCv"></canvas></div>

@@ -11,7 +11,8 @@ let LANG = 'en';
 try { LANG = localStorage.getItem(KEY) || (/^de\b/i.test((globalThis.navigator && navigator.language) || '') ? 'de' : 'en'); } catch (e) { LANG = 'en'; }
 if (LANG !== 'de') LANG = 'en';
 
-const REV = {}; for (const k in DE) REV[DE[k]] = k;
+// German -> English for switching back; skip German words that are also English keys ("Normal", "Wind", "Team"...)
+const REV = {}; for (const k in DE) if (DE[k] !== k && DE[DE[k]] === undefined) REV[DE[k]] = k;
 const cache = new Map();
 export const missing = new Set();
 const letters = /[A-Za-z]{2}/;

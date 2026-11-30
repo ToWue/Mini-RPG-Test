@@ -118,7 +118,9 @@ function updateGuide(dt) {
     const fresh = guide.key && info.short !== guide.key.split('|')[0];
     guide.key = key; qEl.querySelector('#qTxt').textContent = info.short; qEl.querySelector('#qSub').textContent = sub;
     if (fresh) { qEl.classList.remove('pulse'); void qEl.offsetWidth; qEl.classList.add('pulse'); }
+    if (fresh || !guide.shown) guide.bigT = 7;
   }
+  guide.shown = true; guide.bigT = (guide.bigT || 0) - .25; qEl.classList.toggle('big', guide.bigT > 0);
   qEl.classList.add('on'); guide.rect = qEl.getBoundingClientRect();
 }
 document.addEventListener('langchange', () => { guide.key = null; lastGoal = ''; if (G.map) buildStatic(G.map); });

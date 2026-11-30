@@ -947,7 +947,7 @@ export const DE = {
 "Up/Down pick a row · Left/Right change · Enter done": "Hoch/Runter Zeile · Links/Rechts ändern · Enter fertig",
 "Boy": "Junge",
 "Girl": "Mädchen",
-"Style": "Typ",
+"Style": "Stil",
 "Skin": "Haut",
 "Hair": "Haare",
 "Outfit": "Outfit",
@@ -1070,7 +1070,15 @@ export const DE = {
 "Resists": "Widersteht",
 "Stats": "Werte",
 "Friendship": "Freundschaft",
-"Moves": "Attacken"
+"Moves": "Attacken",
+"Goal": "Ziel",
+"Character": "Figur",
+"Explorer": "Entdecker",
+"Stargazer": "Sterngucker",
+"Ranger": "Waldläufer",
+"Rebel": "Rebell",
+"Sailor": "Matrose",
+"Shadow": "Schatten"
 };
 
 // Patterns for text built at runtime. Each entry: [regex, (m, T, N) => German].
