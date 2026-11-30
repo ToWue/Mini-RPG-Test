@@ -16,6 +16,15 @@ import {guidePoint} from './guide.js';
 import {BadgeFx} from './badges.js';
 import {Shop} from './shop.js';
 import {checkAch} from './achievements.js';
+import {Creator, playerPal, LOOK} from './look.js';
+import {t, registerTables, startDom, setLang, lang} from './i18n.js';
+import {SHOP, LOG_HINTS, TIPS} from './data.js';
+import {TYPE_NAMES, STAT_NAMES, STATUS, BATTLE_ITEMS} from './battle/data.js';
+import {BADGES as BADGE_LIST} from './badges.js';
+import {ACH} from './achievements.js';
+// Language: data tables are swapped to German in place when that language is picked.
+registerTables([ITEMS, SHOP, LOG_HINTS, TIPS, TEXTS, MAPS, TRAINERS, TOWER, SCRIPTS, SPECIES, BMOVES, HELD, WEATHER, TYPE_NAMES, STAT_NAMES, STATUS, BATTLE_ITEMS, BADGE_LIST, ACH, LOOK]);
+startDom();
 
 const wrap = document.getElementById('wrap'), cv = document.getElementById('cv');
 G.cv = cv; G.ctx = cv.getContext('2d');
@@ -76,7 +85,6 @@ function goalInfo() {
   if (!f('beat_nico2')) return A('Take the cleared cliff path at the east end of Mossy Route.', 'cliffs', 'nico3');
   if (!f('beat_tove')) return A('Enter the lighthouse at the end of the cliffs.', 'lighthouse', 'tove');
   if (!f('beat_marla')) return A('Climb the lighthouse stairs to Keeper Marla. Show her your four badges!', 'lighthouse', 'marla');
-  if (!f('beat_marla2')) return A('Keeper Marla wants a rematch at the lighthouse.', 'lighthouse', 'marla');
   if (!f('beat_nico_final')) return A('Nico is waiting for a final battle on Starfall Ridge, north of Sunpetal Meadow.', 'ridge', 'nico_r');
   if (f('beat_sol') && !f('aurorix_caught') && !f('aurorix_seen')) return A('Something huge stirs in the Skyhold Ruins, through the Aurora Gate on Starfall Ridge...', 'ruins', null, 15, 3, 'Go through the Aurora Gate to the Skyhold Ruins');
   if (!f('beat_sol')) return A('Challenge Sol in the Starfire Sanctum at the top of Starfall Ridge.', 'sanctum', 'sol', null, null, 'Challenge Sol in the Starfire Sanctum');
@@ -103,7 +111,7 @@ function updateGuide(dt) {
   const info = goalInfo(), pt = guidePoint(G.map, info.at, flag, G.map.npcs.filter(npcVisible));
   guide.pt = pt; guide.map = info.at && info.at.map;
   const sub = !info.at ? 'Open the map with N to plan your route.' : !pt ? '' : pt.here ? 'It is in this area. Follow the star!' : `Next stop: ${pt.via}. Follow the star!`;
-  const bonusOn = flag('light_on') && !flag('log_reward') && info.at, bonus = bonusOn ? `\u2605 Bonus: creature log ${wildCaught()} of ${WILD.length}` : '';
+  const bonusOn = flag('log_quest') && !flag('log_reward') && info.at, bonus = bonusOn ? `\u2605 Bonus: creature log ${wildCaught()} of ${WILD.length}` : '';
   if (qEl.querySelector('#qBonus').textContent !== bonus) qEl.querySelector('#qBonus').textContent = bonus;
   const key = info.short + '|' + sub;
   if (key !== guide.key) {
@@ -113,6 +121,7 @@ function updateGuide(dt) {
   }
   qEl.classList.add('on'); guide.rect = qEl.getBoundingClientRect();
 }
+document.addEventListener('langchange', () => { guide.key = null; lastGoal = ''; if (G.map) buildStatic(G.map); });
 qEl.addEventListener('click', () => { if (canControl()) { held = []; Minimap.toggle(); } });
 function drawGuide(ctx, cam, Z, cw, ch, t) {
   const pt = guide.pt;
@@ -222,6 +231,14 @@ function enterMap(id, x, y, face) {
   save();
 }
 function go(id, x, y, face) { held = []; Sound.sfx('door'); G.fade = {phase: 'out', t: 0, fn: () => enterMap(id, x, y, face)}; }
+// The true ending: after the second legendary is caught, the credits roll, then the bonus challenge opens.
+async function finale() {
+  G.st.flags.game_complete = true; save();
+  await UI.say(null, 'Light above the sea, a dragon in the sky, a serpent in the deep... Every legend of Lumen Isle has found its trainer.', 'got');
+  await new Promise(res => { G.fade = {phase: 'out', t: 0, hold: .6, done: res, white: true}; });
+  Sound.music('credits'); await UI.credits(G.st.team, G.st.name, 'Every legend of Lumen Isle has found its trainer.'); Sound.music(musicFor(G.map));
+  if (!G.st.flags.log_reward) { G.st.flags.log_quest = true; Sound.sfx('chime'); await UI.say(null, `Bonus challenge! Henrik wants a record of every wild creature on Lumen Isle. Catch all ${WILD.length} kinds to earn the Glow Charm. You have ${wildCaught()} so far.`, 'got'); tip('bonus'); }
+}
 function tryEnter(h) {
   if (h.need && !flag(h.need)) return runScript([{say: h.blocked, who: null}]);
   if (h.temple && !flag('sanctum_open')) return openTemple(h);
@@ -291,10 +308,13 @@ async function exec(cmds, who) {
     } else if (c.legend) {
       UI.close();
       const lg = G.map.def.legend, nm = SPECIES[lg.sp].name; markSeen(lg.sp); G.st.flags[lg.sp + '_seen'] = true;
-      const opts = {...wildOpts({sp: lg.sp, lv: lg.lv}), legend: true, legendIntro: lg.intro, ai: 'boss', enemyBag: {berry: 1}};
+      const opts = {...wildOpts({sp: lg.sp, lv: lg.lv, legend: true}), legend: true, legendIntro: lg.intro, ai: 'boss', enemyBag: {berry: 1}};
       opts.enemy[0].glow = false;
       const out = await battleFlow(opts);
-      if (out.result === 'caught') { G.st.flags[lg.flag] = true; G.legendIn = null; await UI.say(null, `Everything falls silent. ${nm} is your partner now.`, 'got'); }
+      if (out.result === 'caught') {
+        G.st.flags[lg.flag] = true; G.legendIn = null; await UI.say(null, `Everything falls silent. ${nm} is your partner now.`, 'got');
+        if (lg.sp === 'abyssor' && !G.st.flags.game_complete) await finale();
+      }
       else if (out.result === 'win') { G.legendIn = null; await UI.say(null, `${nm} vanishes in a swirl of light... It will return.`); }
       else if (out.result === 'ran') await UI.say(null, `${nm} watches you go. It will wait here.`);
       else return 'abort';
@@ -307,8 +327,7 @@ async function exec(cmds, who) {
     } else if (c.ending) {
       UI.close(); G.st.flags.light_on = true; save();
       await new Promise(res => { G.fade = {phase: 'out', t: 0, hold: .6, done: res, white: true}; });
-      Sound.music('credits'); await UI.credits(G.st.team, G.st.name); Sound.music(musicFor(G.map));
-      if (!G.st.flags.log_reward) { G.st.flags.log_quest = true; Sound.sfx('chime'); await UI.say(null, `Bonus challenge! Henrik wants a record of every wild creature on Lumen Isle. Catch all ${WILD.length} kinds to earn the Glow Charm. You have ${wildCaught()} so far.`, 'got'); tip('bonus'); }
+      Sound.sfx('evolve'); await UI.say(null, 'The great lamp blazes back to life! Its beam sweeps across the whole island. Lumen Isle has its light again... but your adventure is not over yet.', 'got');
     } else if (c.take) {
       G.st.bag[c.take] = Math.max(0, (G.st.bag[c.take] || 0) - (c.n || 1));
     } else if (c.give) {
@@ -338,7 +357,7 @@ async function shop(who) {
 function towerOpts(streak) {
   const ace = (streak + 1) % 5 === 0, size = ace ? 4 : 3, lv = Math.min(50, 14 + Math.floor(streak * .75) + (ace ? 1 : 0)), r = () => Math.random();
   const picks = [...TOWER.pool].sort(() => r() - .5).slice(0, size);
-  const enemy = picks.map(sp => { const m = createMon(sp, lv - Math.floor(r() * 2)); if (ace || r() < .25) m.held = TOWER.held[Math.floor(r() * TOWER.held.length)]; return m; });
+  const enemy = picks.map(sp => { const m = createMon(sp, dlv(lv) - Math.floor(r() * 2)); if (ace || r() < .25) m.held = TOWER.held[Math.floor(r() * TOWER.held.length)]; return m; });
   const name = (ace ? 'Tower Ace ' : '') + TOWER.names[Math.floor(r() * TOWER.names.length)];
   return {...battleHooks, scene: 'beach', weather: null, safe: true, kind: ace ? 'boss' : 'trainer', trainer: name, team: G.st.team, bag: G.st.bag, enemyBag: ace ? {berry: 1} : {}, enemy};
 }
@@ -609,12 +628,16 @@ const bumpStat = k => { G.st.stats = G.st.stats || {}; G.st.stats[k] = (G.st.sta
 const battleHooks = {onCaught, onEvolve: sp => { markCaught(sp); bumpStat('evolved'); tip('evolve'); }, nick: (def) => UI.ask('Nickname', def), tip};
 const SCENES = {meadow: 'sunpetal', beach: 'beach', marsh: 'marsh', ash: 'ash', alpine: 'alpine'};
 const sceneOf = () => G.map.def.scene || SCENES[G.map.def.theme] || (G.map.def.sea ? 'beach' : 'meadow');
-const wildOpts = w => ({scene: sceneOf(), weather: G.map.kind === 'outdoor' ? G.weather : null, kind: 'wild', team: G.st.team, enemy: [createMon(w.sp, w.lv, {glow: !!window.__forceGlow || Math.random() < (G.st.lure > 0 ? 1 / 6 : flag('has_charm') ? 1 / 16 : 1 / 64)})], bag: G.st.bag, ...battleHooks});
+// Difficulty: level offsets for foes, XP and catch multipliers. Hard trainers also carry an extra healing berry.
+const DIFF = {easy: {lv: -2, wild: -1, xp: 1.3, catch: 1.25}, normal: {lv: 0, wild: 0, xp: 1, catch: 1}, hard: {lv: 2, wild: 1, xp: 1, catch: 1, berry: 1}};
+const diff = () => DIFF[(G.st && G.st.diff) || 'normal'] || DIFF.normal;
+const dlv = (lv, k = 'lv') => Math.max(2, Math.min(60, lv + diff()[k]));
+const wildOpts = w => ({scene: sceneOf(), weather: G.map.kind === 'outdoor' ? G.weather : null, kind: 'wild', team: G.st.team, enemy: [createMon(w.sp, w.legend ? dlv(w.lv) : dlv(w.lv, 'wild'), {glow: !!window.__forceGlow || Math.random() < (G.st.lure > 0 ? 1 / 6 : flag('has_charm') ? 1 / 16 : 1 / 64)})], bag: G.st.bag, ...battleHooks});
 function trainerOpts(id) {
   const tr = TRAINERS[id];
-  return {...battleHooks, scene: sceneOf(), weather: G.map.kind === 'outdoor' ? G.weather : null, kind: tr.kind || 'trainer', trainer: tr.name, team: G.st.team, bag: G.st.bag, enemyBag: {...(tr.bag || {})}, enemy: tr.team.map(([sp, lv, held]) => { const rv = G.st.rival || RIVAL_PICK[G.st.starter] || 'sproutle', id = sp === '$rival' ? rv : sp === '$rival+' ? SPECIES[rv].evolve.to : sp, m = createMon(id, lv); if (held) m.held = held; return m; })};
+  return {...battleHooks, scene: sceneOf(), weather: G.map.kind === 'outdoor' ? G.weather : null, kind: tr.kind || 'trainer', trainer: tr.name, team: G.st.team, bag: G.st.bag, enemyBag: diff().berry ? {...(tr.bag || {}), super_berry: ((tr.bag || {}).super_berry || 0) + diff().berry} : {...(tr.bag || {})}, enemy: tr.team.map(([sp, lv, held]) => { const rv = G.st.rival || RIVAL_PICK[G.st.starter] || 'sproutle', id = sp === '$rival' ? rv : sp === '$rival+' ? SPECIES[rv].evolve.to : sp, m = createMon(id, dlv(lv)); if (held) m.held = held; return m; })};
 }
-function battleFlow(opts) { held = []; Sound.sfx('encounter'); return new Promise(res => { G.enc = {phase: 'close', t: 0, opts, res}; }); }
+function battleFlow(opts) { opts = {...opts, xpMult: diff().xp, catchMult: diff().catch, foeHeals: diff().berry ? 2 : 1}; held = []; Sound.sfx('encounter'); return new Promise(res => { G.enc = {phase: 'close', t: 0, opts, res}; }); }
 function startEncounter(forced) {
   P.steps = 0; held = []; G.lastFished = !!(forced && forced.fished);
   const w = forced || pickWild(G.map), fx = P.x + DX[P.face], fy = P.y + DY[P.face], ok = G.map.at(fx, fy) === 'g';
@@ -777,7 +800,7 @@ function render(t) {
     const sc = (SPRITE_H[ld.species] || 60) >= 70 ? .44 : .52;
     list.push([fy2 - (F.x === P.x && F.y === P.y ? 30 : 0), () => drawCreature(ctx, ld.species, fx2, fy2 - hop, sc, t, {flip: F.face === 'right', glow: ld.glow})]);
   }
-  if (G.mode === 'play') list.push([py + T / 2 - 10, () => D.drawChar(px, py + T / 2 - 10, P.face, P.phase, P.moving, PALS.player, t, {rod: !!G.fish, rodOnly: true})]);
+  if (G.mode === 'play') list.push([py + T / 2 - 10, () => D.drawChar(px, py + T / 2 - 10, P.face, P.phase, P.moving, playerPal(G.st && G.st.look), t, {rod: !!G.fish, rodOnly: true})]);
   if (G.fish) list.push([py + T / 2 - 9, () => drawFishing(ctx, px, py + T / 2 - 10, t)]);
   const cr = G.creature;
   if (cr) list.push([cr.y, () => drawCreature(ctx, cr.sp, cr.x, cr.y - Math.abs(Math.sin(cr.hop * 9)) * 10, cr.s * .6, t)]);
@@ -846,6 +869,7 @@ function release(d) { held = held.filter(h => h !== d); }
 function action(a, down = true) {
   if (!down) { if (DIRS.includes(a)) release(a); return; }
   if (Battle.active) return Battle.key(a === 'menu' ? 'b' : a);
+  if (Creator.open) return Creator.key(a);
   if (BadgeFx.open) return BadgeFx.key(a);
   if (Shop.open) return Shop.key(a);
   if (UI.askOpen) return;
@@ -907,7 +931,7 @@ function boot(data) {
     G.mode = 'title'; Sound.music('title');
     UI.showTitle(!!loadGame(), async choice => {
       if (choice === 'continue') return startPlay(loadGame() || freshState(), false);
-      const st = freshState(); st.name = await UI.ask('What is your name?', 'Robin');
+      const st = freshState(), lk = await Creator.show(null, Sound, null, true); st.diff = lk.diff || 'normal'; delete lk.diff; delete lk.lang; st.look = lk; st.name = await UI.ask('What is your name?', '', {required: true, placeholder: 'Type your name'});
       startPlay(st, true);
     });
   }
@@ -925,4 +949,4 @@ function loop(ms) {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => (G.mode === 'play' ? {st: {...G.st, map: G.map.id, x: P.x, y: P.y, face: P.face}} : {}));
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data ? hot.data : null);
-window.__game = {Minimap, Sound, G, P, flagSet: (f, v = true) => { G.st.flags[f] = v; }, getMap, enterMap, startEncounter, runScript, action, flag, battleFlow, trainerOpts, Battle, healTeam};
+window.__game = {Creator, Minimap, Sound, G, P, flagSet: (f, v = true) => { G.st.flags[f] = v; }, getMap, enterMap, startEncounter, runScript, action, flag, battleFlow, trainerOpts, Battle, healTeam};

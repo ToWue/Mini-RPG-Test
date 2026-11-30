@@ -112,12 +112,12 @@ const active = side => side.team[side.active];
 const alive = team => team.some(m => m.hp > 0);
 const firstAlive = team => team.findIndex(m => m.hp > 0);
 
-export function createBattle({player, enemy, kind = 'wild', bag = {}, enemyBag = {}, trainer = '', seed = 1, rng, weather = null, ai = null} = {}) {
+export function createBattle({player, enemy, kind = 'wild', bag = {}, enemyBag = {}, trainer = '', seed = 1, rng, weather = null, ai = null, xpMult = 1, catchMult = 1, foeHeals = 1} = {}) {
   if (!player || !player.length || firstAlive(player) < 0) throw new Error('Player needs a creature that can fight');
-  const b = {kind, trainer, weather, rng: rng || rngFrom(seed), turn: 0, over: false, result: null, runAttempts: 0, pending: null, caught: null,
+  const b = {kind, trainer, weather, xpMult, catchMult, rng: rng || rngFrom(seed), turn: 0, over: false, result: null, runAttempts: 0, pending: null, caught: null,
     sides: [
       {team: player, active: firstAlive(player), bag, style: 'trainer'},
-      {team: enemy, active: 0, bag: enemyBag, style: ai || (kind === 'wild' ? 'wild' : kind === 'boss' ? 'boss' : 'trainer'), usedHeal: false, lastSwapTurn: -9}
+      {team: enemy, active: 0, bag: enemyBag, style: ai || (kind === 'wild' ? 'wild' : kind === 'boss' ? 'boss' : 'trainer'), usedHeal: false, heals: 0, healMax: foeHeals, lastSwapTurn: -9}
     ]};
   for (const sd of b.sides) for (const m of sd.team) { m.stg = {atk: 0, def: 0, spd: 0}; m._berry = false; m._endured = false; }
   b.participants = new Set([b.sides[0].active]);
@@ -256,7 +256,7 @@ function faint(b, si, ev) {
   m.status = null;
   ev.push({t: 'faint', side: si, name: label(b, si, m)});
   if (si === 1) {
-    const amt = Math.round(SPECIES[m.species].xp * m.level / 3 * (b.kind === 'wild' ? 1 : 1.5));
+    const amt = Math.round(SPECIES[m.species].xp * m.level / 3 * (b.kind === 'wild' ? 1 : 1.5) * (b.xpMult || 1));
     for (const i of b.participants) { const pm = b.sides[0].team[i]; if (pm && pm.hp > 0) gainXp(pm, amt, ev); }
     // Team XP: everyone else still standing gets half, in one quiet message
     const rest = b.sides[0].team.filter((pm, i) => !b.participants.has(i) && pm.hp > 0), half = Math.max(1, Math.round(amt / 2));
@@ -289,7 +289,7 @@ function doItem(b, si, item, target, ev) {
 function doCatch(b, orb, ev) {
   const side = b.sides[0], t = active(b.sides[1]);
   side.bag[orb] = (side.bag[orb] || 0) - 1;
-  const p = catchChance(t, BATTLE_ITEMS[orb].catchBonus), q = Math.cbrt(p);
+  const p = catchChance(t, BATTLE_ITEMS[orb].catchBonus * (b.catchMult || 1)), q = Math.cbrt(p);
   let wobbles = 0;
   while (wobbles < 3 && b.rng() < q) wobbles++;
   const success = wobbles === 3;
@@ -348,7 +348,7 @@ export function chooseAction(b, si) {
   const usable = m.moves.map((s, i) => i).filter(i => m.moves[i].uses > 0);
   if (!usable.length) return {type: 'move', idx: -1};
   if (me.style === 'boss') {
-    if (!me.usedHeal && m.hp < m.stats.hp * .3 && (me.bag.berry || 0) > 0) { me.usedHeal = true; return {type: 'item', item: 'berry', target: me.active}; }
+    if ((me.heals || 0) < (me.healMax || 1) && m.hp < m.stats.hp * .3 && ((me.bag.super_berry || 0) > 0 || (me.bag.berry || 0) > 0)) { me.usedHeal = true; me.heals = (me.heals || 0) + 1; return {type: 'item', item: (me.bag.super_berry || 0) > 0 ? 'super_berry' : 'berry', target: me.active}; }
     const threatened = effectiveness(typeOf(f), typeOf(m)) >= 2;
     if (threatened && b.turn - me.lastSwapTurn >= 2 && !(m.status && m.status.id === 'root')) {
       const alt = bestBench(me, f);

@@ -104,7 +104,7 @@ function render(scroll) {
     if (x.cat !== cat) { cat = x.cat; const h = document.createElement('h4'); h.textContent = cat; list.appendChild(h); }
     const b = document.createElement('button'); b.className = 'shi' + (i === cur.sel ? ' sel' : '') + (locked(x) ? ' lock' : '');
     const nm = document.createElement('b'); nm.textContent = ITEMS[x.id].name;
-    const pr = document.createElement('span'); pr.textContent = locked(x) ? `${x.badges} badges` : `${x.price}`;
+    const pr = document.createElement('span'); pr.textContent = locked(x) ? `${x.badges} badge${x.badges === 1 ? '' : 's'}` : `${x.price}`;
     b.append(iconCanvas(x.id, 34), nm, pr);
     b.addEventListener('click', () => { cur.sel = i; cur.qty = 1; cur.msg = ''; cur.sound && cur.sound.sfx('select'); render(); });
     list.appendChild(b);

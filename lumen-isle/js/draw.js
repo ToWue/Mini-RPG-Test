@@ -501,7 +501,7 @@ export function drawStall(n) {
   const sx = X + T / 2 + 10, sy = Y - 50;
   ctx.strokeStyle = '#5a3d27'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx - 18, Y - 26); ctx.lineTo(sx - 18, sy + 10); ctx.moveTo(sx + 18, Y - 26); ctx.lineTo(sx + 18, sy + 10); ctx.stroke();
   ctx.fillStyle = '#2b2a24'; rr(ctx, sx - 30, sy - 9, 60, 22, 6); ctx.fill(); ctx.fillStyle = '#ffd84a'; rr(ctx, sx - 28, sy - 7, 56, 18, 5); ctx.fill();
-  ctx.fillStyle = '#2b2a24'; ctx.font = '900 12px Nunito, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SHOP', sx + 6, sy + 2);
+  ctx.fillStyle = '#2b2a24'; ctx.font = '900 12px Nunito, system-ui, sans-serif'; const fs = Math.min(12, 12 * 38 / ctx.measureText('SHOP').width); ctx.font = `900 ${fs.toFixed(1)}px Nunito, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SHOP', sx + 6, sy + 2);
   circ(ctx, sx - 17, sy + 2, 5, '#fff8e8'); ctx.fillStyle = '#f2b33c'; ctx.beginPath(); ctx.arc(sx - 17, sy + 2, 5, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#2b2a24'; ctx.fillRect(sx - 22, sy + 1.3, 10, 1.4);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
@@ -540,12 +540,18 @@ export function drawChar(x, fy, face, phase, moving, pal, t, opt = {}) {
   ctx.fillStyle = pal.body; rr(ctx, x - 11, by, 22, 18, 7); ctx.fill();
   ctx.fillStyle = pal.bodyL; rr(ctx, x - 9, by + 3, 5, 11, 3); ctx.fill();
   if (face === 'up') { ctx.fillStyle = '#9b6b3f'; rr(ctx, x - (pal.pack ? 12 : 9), by + (pal.pack ? -4 : 2), pal.pack ? 24 : 18, pal.pack ? 20 : 14, 5); ctx.fill(); ctx.fillStyle = '#b8854f'; ctx.fillRect(x - 6, by + 5, 12, 3); }
-  if (side) circ(ctx, x + sw * .6 * dir, by + 11, 3.6, '#f2c9a0');
-  else { circ(ctx, x - 12, by + 10 + sw * .5, 3.6, '#f2c9a0'); circ(ctx, x + 12, by + 10 - sw * .5, 3.6, '#f2c9a0'); }
+  const skin = pal.skin || '#f5cfa8', skinD = pal.skinD || '#f2c9a0';
+  if (side) circ(ctx, x + sw * .6 * dir, by + 11, 3.6, skinD);
+  else { circ(ctx, x - 12, by + 10 + sw * .5, 3.6, skinD); circ(ctx, x + 12, by + 10 - sw * .5, 3.6, skinD); }
   ctx.fillStyle = pal.scarf; rr(ctx, x - 11, by - 2, 22, 6, 3); ctx.fill();
   if (moving || face === 'up') { const tx = side ? x - dir * 12 : x + 5, flap = Math.sin(t * 14) * 2; rr(ctx, tx - 3, by + 1 + flap * .4, 7, 10, 3); ctx.fill(); }
   const hy = by - 10;
-  circ(ctx, x, hy, 12, '#f5cfa8');
+  if (pal.long) { // long hair and a ponytail, drawn behind the head
+    const hc = pal.hair || '#5a3b2a', sway = Math.sin(t * 3 + (moving ? phase : 0)) * 2;
+    if (face === 'down') { rr(ctx, x - 14, hy - 4, 28, 24, 9); ctx.fillStyle = hc; ctx.fill(); }
+    else if (side) { ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(x - dir * 12 + sway * .5, hy + 8, 6, 12, dir * .3, 0, Math.PI * 2); ctx.fill(); circ(ctx, x - dir * 9, hy + 1, 4, pal.scarf); }
+  }
+  circ(ctx, x, hy, 12, skin);
   if (pal.hat === false) {
     ctx.fillStyle = pal.hair;
     if (face === 'up') circ(ctx, x, hy, 12.6, pal.hair);
@@ -567,6 +573,8 @@ export function drawChar(x, fy, face, phase, moving, pal, t, opt = {}) {
     circ(ctx, x, hy - 14, 3.6, pal.pom);
     ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(x - 4, hy - 6, 4, Math.PI, Math.PI * 1.8); ctx.fill();
   }
+  if (pal.long && face === 'up') { ctx.fillStyle = pal.hair || '#5a3b2a'; rr(ctx, x - 11, hy + 2, 22, 18, 8); ctx.fill(); circ(ctx, x, hy + 16, 5, pal.hair || '#5a3b2a'); circ(ctx, x, hy + 6, 3.5, pal.scarf); }
+  if (pal.long && face === 'down') { ctx.strokeStyle = '#2b2a24'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - 7, hy + 1.2); ctx.lineTo(x - 5.5, hy + 2); ctx.moveTo(x + 7, hy + 1.2); ctx.lineTo(x + 5.5, hy + 2); ctx.stroke(); }
   if (face === 'down') { circ(ctx, x - 4.5, hy + 3, 1.9, '#2b2a24'); circ(ctx, x + 4.5, hy + 3, 1.9, '#2b2a24'); ell(ctx, x - 7.5, hy + 7, 2.4, 1.4, 'rgba(240,120,110,.5)'); ell(ctx, x + 7.5, hy + 7, 2.4, 1.4, 'rgba(240,120,110,.5)'); }
   if (side) { circ(ctx, x + dir * 6, hy + 3, 1.9, '#2b2a24'); ell(ctx, x + dir * 5, hy + 7, 2.4, 1.4, 'rgba(240,120,110,.5)'); }
   if (opt.rod && !side) {

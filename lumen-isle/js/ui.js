@@ -6,10 +6,12 @@ import {SPECIES, TYPE_NAMES, MOVES, CHART, TYPES, HELD, STAT_NAMES, moveTag} fro
 import {xpToNext, gainXp} from './battle/engine.js';
 import {iconCanvas} from './shop.js';
 import {achList, drawStamp} from './achievements.js';
+import {Creator, playerPal} from './look.js';
 import {G} from './core.js';
 import {drawChar} from './draw.js';
 import {PALS, TIPS} from './data.js';
 import {Sound} from './audio.js';
+import {t, lang, setLang} from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -25,7 +27,7 @@ function openDlg() { D.open = true; el.dlg.classList.add('on'); }
 function setLine(who, text, cls) {
   el.who.textContent = who || '';
   el.txt.className = cls || '';
-  D.text = text; D.shown = 0; el.txt.textContent = ''; el.more.hidden = true;
+  D.text = t(text); D.shown = 0; el.txt.textContent = ''; el.more.hidden = true;
   D.opts = null; D.showing = false; el.choices.classList.remove('on'); el.choices.innerHTML = '';
 }
 function finishTyping() { D.shown = D.text.length; el.txt.textContent = D.text; }
@@ -48,13 +50,13 @@ export const UI = {
   get titleOpen() { return Ti.open; },
   get creditsOpen() { return !!Cr.res; },
   get askOpen() { return !!Ask.res; },
-  ask(q, def) {
-    $('askQ').textContent = q; const inp = $('askIn'); inp.value = def || ''; $('ask').classList.add('on');
+  ask(q, def, opt = {}) {
+    $('askQ').textContent = q; const inp = $('askIn'); inp.value = def || ''; inp.placeholder = opt.placeholder || ''; inp.classList.remove('bad'); $('ask').classList.add('on');
     setTimeout(() => { inp.focus(); inp.select(); }, 50);
-    return new Promise(res => { Ask.res = res; Ask.def = def || ''; });
+    return new Promise(res => { Ask.res = res; Ask.def = def || ''; Ask.req = !!opt.required; });
   },
   say(who, text, cls) { openDlg(); setLine(who, text, cls); return new Promise(res => { D.res = res; }); },
-  choose(who, text, opts) { openDlg(); setLine(who, text); D.opts = opts; D.sel = 0; return new Promise(res => { D.res = res; }); },
+  choose(who, text, opts) { openDlg(); setLine(who, text); D.opts = opts.map(t); D.sel = 0; return new Promise(res => { D.res = res; }); },
   close() { D.open = false; el.dlg.classList.remove('on'); el.choices.classList.remove('on'); },
   update(dt) {
     if (!D.open) return;
@@ -107,11 +109,11 @@ export const UI = {
 
   showTitle(canContinue, cb) {
     Ti.open = true; Ti.cb = cb; Ti.opts = canContinue ? [['continue', 'Continue'], ['new', 'New game']] : [['new', 'New game']]; Ti.sel = 0;
-    el.title.classList.add('on'); renderTitle();
+    el.title.classList.add('on'); renderTitle(); renderLangPick();
   },
   hideTitle() { Ti.open = false; el.title.classList.remove('on'); },
-  credits(team, name) {
-    const c = $('credits'), list = $('crTeam');
+  credits(team, name, lead) {
+    const c = $('credits'), list = $('crTeam'); if (lead) c.querySelector('.lead').textContent = lead;
     list.innerHTML = '';
     for (const m of team || []) { const li = document.createElement('li'); li.textContent = `${m.name}, level ${m.level}`; list.appendChild(li); }
     $('crName').textContent = name || 'You';
@@ -130,6 +132,7 @@ const Ask = {res: null, def: ''};
 function submitAsk() {
   if (!Ask.res) return;
   const v = $('askIn').value.replace(/\s+/g, ' ').trim().slice(0, 12) || Ask.def;
+  if (!v && Ask.req) { const inp = $('askIn'); inp.classList.remove('bad'); void inp.offsetWidth; inp.classList.add('bad'); inp.placeholder = 'Please type a name'; Sound.sfx('bump'); inp.focus(); return; }
   const r = Ask.res; Ask.res = null; $('ask').classList.remove('on'); $('askIn').blur(); Sound.sfx('select'); r(v);
 }
 $('askOk').addEventListener('click', submitAsk);
@@ -185,9 +188,12 @@ function useSelf(id) {
   if (id === 'calm_bell') { st.calm = (st.calm || 0) + 120; M.useMsg = 'The bell chimes softly. Wild creatures will keep away for a while.'; }
   if (id === 'glow_lure') { st.lure = (st.lure || 0) + 80; M.useMsg = 'A shimmering scent drifts out. Glowing creatures may be close!'; }
 }
+export const DIFFS = ['easy', 'normal', 'hard'];
+export const DIFF_NAME = {easy: 'Easy', normal: 'Normal', hard: 'Hard'};
+export const DIFF_INFO = {easy: 'Easy: foes are weaker, more XP and easier catches.', normal: 'Normal: the adventure as intended.', hard: 'Hard: tougher trainers who heal in battle.'};
 const MENU = ['Journal', 'Team', 'Bag', 'Card', 'Stamps', 'Save', 'Settings', 'Close'];
 const M = {open: false, sel: 0, st: null, onSave: null, onLoad: null, detail: null};
-const TRAINER_FLAGS = ['beat_selene', 'beat_nico', 'beat_bram', 'beat_nico2', 'beat_tove', 'beat_marla', 'beat_poppy', 'beat_jo', 'beat_wade', 'beat_ruby', 'beat_marla2', 'beat_nico_final', 'beat_sol',
+const TRAINER_FLAGS = ['beat_selene', 'beat_nico', 'beat_bram', 'beat_nico2', 'beat_tove', 'beat_marla', 'beat_poppy', 'beat_jo', 'beat_wade', 'beat_ruby', 'beat_nico_final', 'beat_sol',
   'beat_rosa', 'beat_theo', 'beat_fern', 'beat_nia', 'beat_bo', 'beat_maris', 'beat_ned', 'beat_pia', 'beat_volta', 'beat_ola', 'beat_gus', 'beat_brann'];
 const BADGE_LIST = [['badge_bloom', 'Bloom', '#4f9a3c'], ['badge_tide', 'Tide', '#3a87c2'], ['badge_spark', 'Spark', '#d9a514'], ['badge_stone', 'Stone', '#8a6a44']];
 const EVOS = () => new Set(Object.values(SPECIES).filter(x => x.evolve).map(x => x.evolve.to));
@@ -281,7 +287,7 @@ function cardImage() {
   for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(40 + i * 60, 60, 26, 0, Math.PI * 2); g.fill(); } g.restore();
   g.fillStyle = '#fff8e8'; g.font = '900 26px Nunito, system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText('Lumen Isle Trainer Card', 28, 38);
   rrect(24, 88, 150, 170, 18, '#e9f4e2');
-  const old = G.ctx; G.ctx = g; g.save(); g.translate(99, 240); g.scale(2.1, 2.1); drawChar(0, 0, 'down', 0, false, PALS.player, 1.2); g.restore(); G.ctx = old;
+  const old = G.ctx; G.ctx = g; g.save(); g.translate(99, 240); g.scale(2.1, 2.1); drawChar(0, 0, 'down', 0, false, playerPal(st.look), 1.2); g.restore(); G.ctx = old;
   g.fillStyle = '#2b2a24'; g.font = '900 30px Nunito, system-ui, sans-serif'; g.fillText(st.name || 'Trainer', 196, 108);
   BADGES.forEach((b, i) => drawBadge(g, b.id, 474 + i * 42, 106, 17, {locked: !f[b.flag], t: i * .7}));
   const wild = wildIds(), caught = wild.filter(k => (st.caught || {})[k]).length, logs = logIds(), seen = logs.filter(k => (st.seen || {})[k]).length;
@@ -289,7 +295,7 @@ function cardImage() {
     ['Trainers beaten', `${TRAINER_FLAGS.filter(x => f[x]).length} of ${TRAINER_FLAGS.length}`], ['Glowing finds', String(st.glowCaught || 0)], ['Challenge record', `${st.towerBest || 0} wins in a row`], ['Shells', String(st.shells || 0)]];
   g.font = '800 15px Nunito, system-ui, sans-serif';
   lines.forEach(([k, v], i) => { const y = 140 + i * 20.5; g.fillStyle = '#6b6452'; g.fillText(k, 196, y); g.fillStyle = '#2b2a24'; g.font = '900 15px Nunito, system-ui, sans-serif'; g.fillText(v, 352, y); g.font = '800 15px Nunito, system-ui, sans-serif'; });
-  const stamps = [['light_on', 'Lighthouse lit'], ['beat_marla2', 'Marla rematch'], ['beat_nico_final', 'Best rival'], ['beat_sol', 'Ridge champion'], ['log_reward', 'Glow Charm']];
+  const stamps = [['light_on', 'Lighthouse lit'], ['beat_selene', 'Moon champion'], ['beat_nico_final', 'Best rival'], ['beat_sol', 'Ridge champion'], ['log_reward', 'Glow Charm']];
   stamps.forEach(([fl, label], i) => {
     const x = 34 + i * 120, y = 282, on = !!f[fl];
     rrect(x, y, 108, 26, 13, on ? '#ffd84a' : '#ece3cf'); g.fillStyle = on ? '#2b2a24' : '#a39b90'; g.font = '900 12px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText((on ? '\u2605 ' : '') + label, x + 54, y + 14); g.textAlign = 'left';
@@ -359,7 +365,7 @@ function renderMenu() {
     const f = M.st.flags || {}, qs = [];
     if (f.quest_bees) qs.push(['Hana\u2019s runaway bees (Sunpetal Meadow)', f.hana_done ? 'Done' : `${['bee1', 'bee2', 'bee3'].filter(b => f[b]).length} of 3 caught` + (['bee1', 'bee2', 'bee3'].every(b => f[b]) ? ', bring them home' : '')]);
     if (f.quest_glass) qs.push(['Mira\u2019s sea glass (Saltspray Shore)', f.mira_done ? 'Done' : `${(M.st.bag.seaglass || 0)} of 3 found` + ((M.st.bag.seaglass || 0) >= 3 ? ', bring them back' : '')]);
-    if (f.light_on) qs.push(['\u2605 Bonus: Henrik\u2019s creature log', f.log_reward ? 'Done' : `${wildIds().filter(k => (M.st.caught || {})[k]).length} of ${wildIds().length} wild kinds caught`]);
+    if (f.log_quest || f.log_reward) qs.push(['\u2605 Bonus: Henrik\u2019s creature log', f.log_reward ? 'Done' : `${wildIds().filter(k => (M.st.caught || {})[k]).length} of ${wildIds().length} wild kinds caught`]);
     if (f.light_on) qs.push(['Lighthouse Challenge (talk to Tove)', `Best streak: ${M.st.towerBest || 0}`]);
     if (qs.length) {
       p('Side quests', 'sub2');
@@ -446,6 +452,9 @@ function renderMenu() {
       body.appendChild(b);
     };
     tog('Music', 'music', 'On', 'Off'); tog('Sound effects', 'sfx', 'On', 'Off'); tog('Text speed', 'fastText', 'Fast', 'Normal'); tog('Mini map', 'minimap', 'On', 'Off'); tog('First-time tips', 'tips', 'On', 'Off'); tog('Quest guide', 'guide', 'On', 'Off');
+    { const lb = mk('button', 'setb', null); lb.append(mk('span', '', 'Your look'), mk('b', '', 'Change')); lb.addEventListener('click', async () => { Sound.sfx('select'); el.menu.classList.remove('on'); const nl = await Creator.show(M.st.look, Sound, 'Change your look'); M.st.look = nl; el.menu.classList.add('on'); renderMenu(); }); body.appendChild(lb); }
+    { const lb = mk('button', 'setb', null); lb.append(mk('span', '', 'Language'), mk('b', '', lang() === 'de' ? 'Deutsch' : 'English')); lb.addEventListener('click', () => { setLang(lang() === 'de' ? 'en' : 'de'); Sound.sfx('select'); renderMenu(); }); body.appendChild(lb); }
+    { const cur = DIFFS.includes(M.st.diff) ? M.st.diff : 'normal', db = mk('button', 'setb', null); db.append(mk('span', '', 'Difficulty'), mk('b', '', DIFF_NAME[cur])); db.addEventListener('click', () => { M.st.diff = DIFFS[(DIFFS.indexOf(cur) + 1) % 3]; Sound.sfx('select'); UI.toast(DIFF_INFO[M.st.diff], 3200); renderMenu(); }); body.appendChild(db); }
     p('Save code', 'sub2');
     p('Move your adventure to another device: copy the code here, then paste it there.', 'hint2');
     const row = document.createElement('div'); row.className = 'coderow';
@@ -487,4 +496,6 @@ function renderTitle() {
     el.titleBtns.appendChild(b);
   });
 }
+function renderLangPick() { document.querySelectorAll('#langPick button').forEach(b => b.classList.toggle('on', b.dataset.l === lang())); }
+document.querySelectorAll('#langPick button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setLang(b.dataset.l); Sound.sfx('select'); renderLangPick(); renderTitle(); }));
 function choose(i) { Sound.sfx('select'); const cb = Ti.cb; UI.hideTitle(); if (cb) cb(Ti.opts[i][0]); }

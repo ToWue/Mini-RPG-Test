@@ -3,6 +3,7 @@ import {G, rr, ell, circ, glow} from './core.js';
 import {SPECIES, MOVES, STATUS, TYPE_NAMES, BATTLE_ITEMS, HELD, WEATHER, moveTag} from './battle/data.js';
 import {createBattle, step, legalActions, describe, label, xpToNext, evolve, learnMove, effectiveness, typeOf} from './battle/engine.js';
 import {drawCreature} from './creatures.js';
+import {t} from './i18n.js';
 import {Sound} from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -26,7 +27,7 @@ export const Battle = {
   get active() { return !!S; },
   get _S() { return S; },
   start(opts) {
-    const b = createBattle({player: opts.team, enemy: opts.enemy, kind: opts.kind, bag: opts.bag, enemyBag: opts.enemyBag || {}, trainer: opts.trainer || '', weather: opts.weather || null, ai: opts.ai || null, seed: (Math.random() * 1e9) | 0});
+    const b = createBattle({player: opts.team, enemy: opts.enemy, kind: opts.kind, bag: opts.bag, enemyBag: opts.enemyBag || {}, trainer: opts.trainer || '', weather: opts.weather || null, ai: opts.ai || null, xpMult: opts.xpMult || 1, catchMult: opts.catchMult || 1, foeHeals: opts.foeHeals || 1, seed: (Math.random() * 1e9) | 0});
     S = {b, opts, t: 0, tweens: [], parts: [], menu: null, sel: 0, msg: {text: '', shown: 0, res: null, wait: false}, fade: 1, shake: 0, white: 0, orb: null, evo: null,
       vis: [vis(b.sides[0].team[b.sides[0].active]), vis(b.sides[1].team[0])], disp: [null, null]};
     S.disp = [dispOf(S.vis[0].mon), dispOf(S.vis[1].mon)];
@@ -93,7 +94,7 @@ function syncPanel(p, si) {
 function say(text, waitForKey = true, hold = .75) {
   if (!text) return Promise.resolve();
   clearMenu();
-  S.msg = {text, shown: 0, res: null, wait: waitForKey, idle: 0, hold};
+  S.msg = {text: t(text), shown: 0, res: null, wait: waitForKey, idle: 0, hold};
   return new Promise(res => { S.msg.res = res; });
 }
 function clearMenu() { S.menu = null; el.acts.innerHTML = ''; el.box.classList.remove('menu'); document.body.classList.remove('bmenu'); }

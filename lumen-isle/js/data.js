@@ -898,7 +898,6 @@ export const TRAINERS = {
   tove: {name: 'Tove', team: [['conchord', 14], ['mosshulk', 14], ['ashraven', 15]], reward: 350},
   marla: {name: 'Keeper Marla', kind: 'boss', team: [['conchord', 16], ['ashraven', 16], ['luminmoth', 17, 'honey_berry']], bag: {berry: 1}, reward: 900},
   selene: {name: 'Stargazer Selene', kind: 'boss', team: [['lunabun', 38], ['cometail', 38, 'cinder_charm'], ['orbitoad', 39], ['stormcrest', 40, 'honey_berry']], bag: {berry: 2}, reward: 3000},
-  marla2: {name: 'Keeper Marla', kind: 'boss', team: [['sonarwing', 16], ['conchord', 17], ['ashraven', 18], ['luminmoth', 19, 'honey_berry']], bag: {berry: 2}, reward: 1500},
   nico_final: {name: 'Nico', kind: 'boss', team: [['voltwing', 23], ['ashraven', 23, 'swift_shell'], ['$rival+', 25, 'honey_berry']], bag: {berry: 1}, reward: 1200},
   poppy: {name: 'Poppy', team: [['petalpuff', 5], ['breezel', 5]], reward: 140},
   jo: {name: 'Fisher Jo', team: [['gullet', 5], ['crabbit', 6]], reward: 150},
@@ -1093,18 +1092,7 @@ export const SCRIPTS = {
       'Stand beside the lamp with your partners. Let their light in.',
       {set: 'beat_marla'}, {ending: true},
       'Lumen Isle has its lighthouse back. Thank you, young trainer.'
-    ]}], else: [{if: '!beat_marla2', then: [
-      'The light reaches all the way to the mainland tonight.',
-      {choice: 'My partners have been training too. Care for a real rematch?', options: [
-        {t: "Let's battle!", do: [
-          'Then show me everything, {name}!',
-          {battle: 'marla2'},
-          'Remarkable. The island is lucky to have you.',
-          {give: 'rare_orb', n: 3}, {set: 'beat_marla2'}
-        ]},
-        {t: 'Another time', do: ['The lamp and I will be here.']}
-      ]}
-    ], else: ['Come visit any time, {name}. The lamp always burns brighter when you are here.']}]}
+    ]}], else: ['The light reaches all the way to the mainland tonight.', 'Come visit any time, {name}. The lamp always burns brighter when you are here.']}
   ],
   lina: ["I'm counting butterflies! Seven so far. Or eight. Did that one count?"],
   bram: [
@@ -1275,7 +1263,7 @@ export const SCRIPTS = {
   nico_hollow: ["Phew, it's hot in here! Ruby trains up ahead.", 'Her Stone creatures laugh at Ember moves. Bring Tide or Bloom moves.', {if: 'marla_home', then: ["I'll head back to the lighthouse soon. Marla is waiting for you!"], else: ['Once you have all four badges, Keeper Marla comes back to the lighthouse. I can not wait!']}],
   nico_ridge: [{if: '!beat_nico_final', then: [
     'Took you long enough, {name}! I have been training up here every day.',
-    'You lit the lighthouse, you beat Marla twice... but you have never beaten me at my best.',
+    'You lit the lighthouse, you beat the Keeper herself... but you have never beaten me at my best.',
     "One last battle. No holding back. Let's go!",
     {battle: 'nico_final'},
     '...Yeah. You really are the best trainer on Lumen Isle.', {set: 'beat_nico_final'},
