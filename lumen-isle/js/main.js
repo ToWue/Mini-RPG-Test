@@ -6,16 +6,18 @@ import {createMon} from './battle/engine.js';
 import {Battle} from './battle-scene.js';
 import {drawCreature, SPRITE_H} from './creatures.js';
 import {Sound} from './audio.js';
+import {TROPHIES, GRAND, trophyState} from './trophies.js';
+import {FIELD, fsFlag, helperFor, shardCount, hasBonus, teamMax, SHARD_BONUS, SHARD_TOTAL} from './field.js';
 const musicFor = map => map.def.music || (map.kind === 'indoor' ? 'indoor' : map.id);
 let lastBump = 0;
-import {getMap, buildStatic, tileWalkable, doorAt, resetPuzzles} from './world.js';
+import {getMap, buildStatic, tileWalkable, doorAt, resetPuzzles, holeAt} from './world.js';
 import * as D from './draw.js';
 import {UI} from './ui.js';
 import {Minimap, PARENT} from './minimap.js';
 import {guidePoint} from './guide.js';
 import {BadgeFx} from './badges.js';
 import {Shop} from './shop.js';
-import {checkAch} from './achievements.js';
+import {checkAch, achList} from './achievements.js';
 import {Creator, playerPal, LOOK} from './look.js';
 import {t, registerTables, startDom, setLang, lang} from './i18n.js';
 import {SHOP, LOG_HINTS, TIPS} from './data.js';
@@ -23,7 +25,7 @@ import {TYPE_NAMES, STAT_NAMES, STATUS, BATTLE_ITEMS} from './battle/data.js';
 import {BADGES as BADGE_LIST} from './badges.js';
 import {ACH} from './achievements.js';
 // Language: data tables are swapped to German in place when that language is picked.
-registerTables([ITEMS, SHOP, LOG_HINTS, TIPS, TEXTS, MAPS, TRAINERS, TOWER, SCRIPTS, SPECIES, BMOVES, HELD, WEATHER, TYPE_NAMES, STAT_NAMES, STATUS, BATTLE_ITEMS, BADGE_LIST, ACH, LOOK]);
+registerTables([ITEMS, SHOP, LOG_HINTS, TIPS, TEXTS, MAPS, TRAINERS, TOWER, SCRIPTS, SPECIES, BMOVES, HELD, WEATHER, TYPE_NAMES, STAT_NAMES, STATUS, BATTLE_ITEMS, BADGE_LIST, ACH, LOOK, FIELD, SHARD_BONUS]);
 startDom();
 
 const wrap = document.getElementById('wrap'), cv = document.getElementById('cv');
@@ -61,12 +63,14 @@ const flag = f => {
   if (f === 'caught_all') return wildCaught() === WILD.length;
   if (f === 'bees_all') return bees() === 3;
   if (f === 'badges_all') return badgeCount() === 4;
+  if (f === 'shards_all') return shardCount(G.st) >= SHARD_TOTAL;
   if (f === 'marla_home') return badgeCount() === 4 || !!(G.st && G.st.flags.beat_marla);
   if (f.startsWith('bag:')) { const [, id, n] = f.split(':'); return ((G.st && G.st.bag[id]) || 0) >= +n; }
   return !!(G.st && G.st.flags[f]);
 };
 const lead = () => G.st && G.st.team.find(m => m.hp > 0);
-const fill = s => s.replace(/\{name\}/g, (G.st && G.st.name) || 'you').replace(/\{wildcaught\}/g, wildCaught()).replace(/\{wildtotal\}/g, WILD.length).replace(/\{bees\}/g, bees()).replace(/\{badges\}/g, badgeCount()).replace(/\{bag:(\w+)\}/g, (_, id) => (G.st && G.st.bag[id]) || 0);
+const fill = s => s.replace(/\{name\}/g, (G.st && G.st.name) || 'you').replace(/\{wildcaught\}/g, wildCaught()).replace(/\{wildtotal\}/g, WILD.length).replace(/\{bees\}/g, bees()).replace(/\{badges\}/g, badgeCount()).replace(/\{bag:(\w+)\}/g, (_, id) => (G.st && G.st.bag[id]) || 0)
+  .replace(/\{trophies\}/g, () => trophyState(G.st).n).replace(/\{shards\}/g, () => shardCount(G.st));
 function markSeen(sp) { G.st.seen = G.st.seen || {}; G.st.seen[sp] = true; }
 function markCaught(sp) { markSeen(sp); G.st.caught = G.st.caught || {}; G.st.caught[sp] = true; }
 function goalInfo() {
@@ -155,6 +159,7 @@ function drawGuide(ctx, cam, Z, cw, ch, t) {
 }
 const npcVisible = n => (!n.show || flag(n.show)) && !(n.hide && flag(n.hide));
 const liveItems = () => G.map.items.filter(i => !flag(i.flag));
+const liveShards = () => G.map.shards.filter(s => !flag('shard_' + s.id));
 const livePets = () => (G.map.def.pets || []).filter(p => G.st && p.sp !== G.st.starter && p.sp !== G.st.rival);
 const canControl = () => G.mode === 'play' && !G.busy && !G.fade && !G.enc && !G.fish && !UI.dialogOpen && !UI.menuOpen && !Minimap.open;
 const legendReady = l => l && !flag(l.flag) && (l.need || []).every(f => flag(f));
@@ -177,6 +182,7 @@ function occupied(x, y, self) {
   const lg = legendHere(G.map); if (lg && Math.abs(x - lg.x) <= 1 && y >= lg.y - 1 && y <= lg.y) return true;
   for (const n of G.map.npcs) if (n !== self && npcVisible(n) && n.x === x && n.y === y) return true;
   if (liveItems().some(i => i.x === x && i.y === y)) return true;
+  if (liveShards().some(i => i.x === x && i.y === y)) return true;
   if (livePets().some(p => p.x === x && p.y === y)) return true;
   if (G.map.boulders.some(b => b.x === x && b.y === y)) return true;
   return self !== P && G.mode === 'play' && P.x === x && P.y === y;
@@ -226,6 +232,7 @@ function enterMap(id, x, y, face) {
   G.cam.init = false; G.particles.length = 0;
   placeFollower(); reveal();
   if (G.map.def.fog) tip('dungeon');
+  if (G.map.def.hall) tip('hall');
   for (const pet of (G.map.def.pets || [])) markSeen(pet.sp);
   G.weather = undefined; updateWeather(false);
   if (G.map.kind === 'outdoor') { if (G.lastOutdoor !== id) { UI.banner(G.map.name, 'Lumen Isle' + (G.weather ? ' \u00b7 ' + WEATHER[G.weather].icon + ' ' + WEATHER[G.weather].name : '')); Sound.sfx('chime'); } G.lastOutdoor = id; if (id !== 'village') tip('map'); else if (G.st && G.st.flags.got_berries) tip('shop'); }
@@ -292,7 +299,7 @@ async function exec(cmds, who) {
       UI.close();
       const out = await battleFlow(trainerOpts(c.battle));
       if (out.result !== 'win') return 'abort';
-      const rw = TRAINERS[c.battle].reward || 0;
+      const rw = Math.round((TRAINERS[c.battle].reward || 0) * (hasBonus(G.st, 'pouch') ? 1.25 : 1));
       if (rw) { G.st.shells = (G.st.shells || 0) + rw; await UI.say(null, `You got ${rw} shells for winning!`, 'got'); }
     }
     else if (c.give === 'shells') {
@@ -401,7 +408,7 @@ async function storageBox(who) {
   const i = await UI.choose(who, 'Which creature should join your team?', [...box.map(m => `${m.name}, Lv ${m.level}`), 'Never mind']);
   if (i >= box.length) return;
   const m = box[i];
-  if (team.length < 4) { box.splice(i, 1); team.push(m); await UI.say(who, `${m.name} joined your team!`); return; }
+  if (team.length < teamMax(G.st)) { box.splice(i, 1); team.push(m); await UI.say(who, `${m.name} joined your team!`); return; }
   const j = await UI.choose(who, 'Your team is full. Who should rest in the box instead?', [...team.map(x => `${x.name}, Lv ${x.level}`), 'Never mind']);
   if (j >= team.length) return;
   box[i] = team[j]; team[j] = m;
@@ -458,6 +465,22 @@ function interact() {
   if (chest && chest.mimic && !flag(chest.flag)) return runScript([{say: 'You reach for the chest... and it snaps its lid at you! It was a Mimichest!', who: null}, {mimic: chest.mimic}, {say: 'Behind where it sat, something glitters.', who: null}, {give: chest.item, n: chest.n}, {set: chest.flag}]);
   if (chest) return runScript(flag(chest.flag) ? [TEXTS.C] : [{say: 'You opened the chest!', who: null}, {give: chest.item, n: chest.n}, {set: chest.flag}]);
   if (map.boulders.some(b => b.x === tx && b.y === ty)) return runScript([TEXTS.o]);
+  const sh = liveShards().find(i => i.x === tx && i.y === ty);
+  if (sh) return takeShard(sh);
+  const ob = map.obstacles.find(o => o.x === tx && o.y === ty && !flag(o.flag));
+  if (ob) return useField(ob);
+  if (holeAt(map, tx, ty) && flag(fsFlag(map.id, tx, ty))) return runScript([{say: 'A hidden hole with a rope ladder. Step in to climb down.', who: null}]);
+  if (map.def.hall) {
+    const ts = trophyState(G.st), rn = map.runes.find(r => r.x === tx && r.y === ty);
+    if (rn && ts.list[rn.i]) { const tr = ts.list[rn.i]; return runScript([{say: tr.name, who: null, got: tr.won}, tr.desc, tr.won ? 'Yours! It gleams under the light.' : 'The pedestal is still empty.']); }
+    if (map.heart && tx === map.heart.x && ty === map.heart.y) {
+      const cmds = [{say: GRAND.name, who: null, got: ts.all}, `${ts.n} of ${TROPHIES.length} trophies won.`];
+      if (!ts.all) cmds.push(GRAND.desc);
+      else if (!flag('grand_reward')) cmds.push({say: 'The Grand Lumen Cup is yours! A golden glow fills the hall, and a gift waits inside the cup.', who: null}, {give: 'sun_drop', n: 3}, {set: 'grand_reward'});
+      else cmds.push('It is yours. Lumen Isle will never forget its greatest trainer.');
+      return runScript(cmds);
+    }
+  }
   const c = map.at(tx, ty);
   if (c === '~' && flag('has_rod')) {
     if (map.theme.lava) return runScript(['Fishing in lava? Your rod would turn to ash!']);
@@ -470,6 +493,63 @@ function interact() {
   if (c === 'r' && flag('path_clear')) txt = null;
   if (c === 'w' && G.dusk > .5) txt = 'The lanterns are lit outside. The village looks sleepy and warm.';
   if (txt) runScript([txt]);
+}
+
+// ---------- field skills + Lumen shards ----------
+// Face a bramble, cracked rock or webbed passage and press A. A creature of the right type clears it for good.
+async function useField(ob) {
+  const f = FIELD[ob.c], m = helperFor(G.st, f.type);
+  G.busy = true; held = [];
+  try {
+    await UI.say(null, f.look);
+    if (!m) { await UI.say(null, f.need); UI.close(); tip('field'); return; }
+    const i = await UI.choose(null, f.ask.replace('{mon}', m.name), ['Yes', 'No']);
+    UI.close();
+    if (i !== 0) return;
+    await fieldFx(ob, m, f);
+    G.st.flags[ob.flag] = true; bumpStat('field'); bumpStat('field_' + f.type); befriend(m, 2);
+    await UI.say(null, f.done);
+    if (holeAt(G.map, ob.x, ob.y)) { Sound.sfx('chime'); await UI.say(null, 'Underneath, a hidden hole! A rope ladder leads down into the dark.', 'got'); }
+  } finally { UI.close(); G.busy = false; save(); }
+}
+function fieldFx(ob, m, f) {
+  return new Promise(res => { G.fieldFx = {ob, sp: m.species, glow: m.glow, type: f.type, t: 0, k: 0, dx: DX[P.face], dy: DY[P.face], res}; Sound.sfx('select'); });
+}
+function updateFieldFx(dt) {
+  const e = G.fieldFx; if (!e) return;
+  e.t += dt; e.k = Math.max(0, Math.min(1, (e.t - .4) / .85));
+  const ox = e.ob.x * T + T / 2, oy = e.ob.y * T + T - 22, h = helperPos(), R = Math.random;
+  if (!e.go && e.t > .4) { e.go = true; Sound.sfx(e.type === 'gale' ? 'gust' : e.type === 'stone' ? 'rumble' : 'ignite'); }
+  if (e.go && e.t < 1.25) {
+    if (e.type === 'gale') {
+      if (R() < dt * 30) P_.push({k: 'swirl', x: h.x + (R() - .5) * 10, y: h.y - 22 + (R() - .5) * 14, vx: (ox - h.x) * 2.6 + (R() - .5) * 40, vy: (oy - h.y) * 2.6 - 10 + (R() - .5) * 40, life: 0, max: .45, rot: R() * 6});
+      if (R() < dt * 26) P_.push({k: 'leaf', x: ox + (R() - .5) * 30, y: oy - 6, vx: e.dx * 170 + (R() - .5) * 90, vy: -90 - R() * 70 + e.dy * 120, life: 0, max: .9, rot: R() * 6});
+    } else if (e.type === 'stone') {
+      if (!e.burst && e.t > .9) { e.burst = true; Sound.sfx('hit'); G.shake = .6; for (let k = 0; k < 22; k++) { const a = R() * Math.PI * 2, v = 60 + R() * 170; P_.push({k: 'chip', x: ox + Math.cos(a) * 10, y: oy - 4, vx: Math.cos(a) * v, vy: -90 - R() * 150, life: 0, max: .9 + R() * .3, c: R() < .5 ? '#8a857c' : '#a29d92', r: 2 + R() * 4}); } puff(ox, oy + 8); }
+      else if (!e.burst && R() < dt * 14) P_.push({k: 'dust', x: ox + (R() - .5) * 30, y: oy + 14, vx: (R() - .5) * 30, vy: -10, life: 0, max: .5});
+      if (!e.burst && R() < dt * 10) P_.push({k: 'chip', x: h.x, y: h.y - 20, vx: (ox - h.x) * 2.8, vy: (oy - h.y) * 2.8 - 60, life: 0, max: .45, c: '#a29d92', r: 3});
+    } else {
+      if (R() < dt * 34) P_.push({k: 'flame', x: h.x + (R() - .5) * 6, y: h.y - 24, vx: (ox - h.x) * 2.4 + (R() - .5) * 30, vy: (oy - 6 - h.y) * 2.4 + (R() - .5) * 30, life: 0, max: .45});
+      if (e.t > .7 && R() < dt * 30) P_.push({k: 'ember', x: ox + (R() - .5) * 46, y: oy + (R() - .5) * 30, vx: (R() - .5) * 20, vy: -40 - R() * 50, life: 0, max: .9});
+    }
+  }
+  if (e.t > 1.6) { G.fieldFx = null; e.res(); }
+}
+// Where the helping creature hops out: beside the player, on the side away from the obstacle.
+function helperPos() {
+  const px = P.x * T + T / 2, fy = P.y * T + T - 8, side = P.face === 'up' || P.face === 'down';
+  return side ? {x: px + 30, y: fy - DY[P.face] * 4} : {x: px - DX[P.face] * 4, y: fy + 24};
+}
+async function takeShard(s) {
+  G.st.flags['shard_' + s.id] = true;
+  const x = s.x * T + T / 2, y = s.y * T + T - 30;
+  for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; P_.push({k: 'spark', x, y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 70, life: 0, max: .8}); }
+  const n = shardCount(G.st), b = SHARD_BONUS.find(q => q.n === n), next = SHARD_BONUS.find(q => q.n > n);
+  const cmds = [{say: `You found a Lumen Shard! (${n} of ${SHARD_TOTAL})`, who: null, got: true}];
+  if (b) cmds.push({say: b.msg, who: null}); else if (next) cmds.push({say: `${next.n - n} more until the next shard gift.`, who: null});
+  await runScript(cmds);
+  if (b) { Sound.sfx('levelup'); bumpStat('shard_gift'); }
+  tip('shard');
 }
 
 // ---------- fishing ----------
@@ -547,6 +627,7 @@ function arrive() {
   const w = map.warps.find(w => w.x === P.x && w.y === P.y);
   if (w && w.need && !flag(w.need)) { const bx = P.sx, by = P.sy; P.x = bx; P.y = by; P.sx = bx; P.sy = by; P.face = 'down'; return runScript([{say: w.blocked, who: null}]); }
   if (w) return go(w.to, w.tx, w.ty, w.face);
+  { const ho = holeAt(map, P.x, P.y); if (ho && flag(fsFlag(map.id, P.x, P.y))) return go(ho.to, ho.tx, ho.ty, ho.face || 'up'); }
   if (c === 'm' && map.def.exit) { const e = map.def.exit; return go(e.map, e.x, e.y, e.face); }
   if (c === 'g') {
     if (flag('has_starter') && map.def.encounters) tip('grass');
@@ -584,7 +665,7 @@ function updatePlayer(dt) {
       const bx = nx + DX[d], by = ny + DY[d];
       if (canWalk(bx, by, bo) && G.map.at(bx, by) !== 'g') { Sound.sfx('weak'); bo.sx = bo.x; bo.sy = bo.y; bo.x = bx; bo.y = by; bo.prog = 0; followTo(P.x, P.y); P.sx = P.x; P.sy = P.y; P.x = nx; P.y = ny; P.prog = 0; P.moving = true; P.pushing = true; dust(bx * T + T / 2, by * T + T - 8); }
     } else if (canWalk(nx, ny, P)) { followTo(P.x, P.y); P.sx = P.x; P.sy = P.y; P.x = nx; P.y = ny; P.prog = 0; P.moving = true; P.pushing = false; }
-    else { const h = doorAt(G.map, nx, ny), pt = portalAt(G.map, nx, ny); if (pt) { held = []; tryEnter(pt); } else if (h && d === 'up') { held = []; tryEnter(h); } else if (G.t - lastBump > .45) { lastBump = G.t; Sound.sfx('bump'); } }
+    else { const h = doorAt(G.map, nx, ny), pt = portalAt(G.map, nx, ny); if (pt) { held = []; tryEnter(pt); } else if (h && d === 'up') { held = []; tryEnter(h); } else if (G.t - lastBump > .45) { lastBump = G.t; Sound.sfx('bump'); if (G.map.obstacles.some(o => o.x === nx && o.y === ny && !flag(o.flag))) tip('field'); } }
   }
   if (!P.moving) P.phase = 0;
 }
@@ -623,7 +704,7 @@ function onCaught(mon) {
   if (mon.glow) G.st.glowCaught = (G.st.glowCaught || 0) + 1;
   if (G.lastFished) bumpStat('fished');
   mon.friend = 70;
-  if (G.st.team.length < 4) { G.st.team.push(mon); return `${mon.name} joined your team!`; }
+  if (G.st.team.length < teamMax(G.st)) { G.st.team.push(mon); return `${mon.name} joined your team!`; }
   G.st.box.push(mon); return `${mon.name} was sent to the storage box at Henrik's house.`;
 }
 const bumpStat = k => { G.st.stats = G.st.stats || {}; G.st.stats[k] = (G.st.stats[k] || 0) + 1; };
@@ -634,12 +715,12 @@ const sceneOf = () => G.map.def.scene || SCENES[G.map.def.theme] || (G.map.def.s
 const DIFF = {easy: {lv: -2, wild: -1, xp: 1.3, catch: 1.25}, normal: {lv: 0, wild: 0, xp: 1, catch: 1}, hard: {lv: 2, wild: 1, xp: 1, catch: 1, berry: 1}};
 const diff = () => DIFF[(G.st && G.st.diff) || 'normal'] || DIFF.normal;
 const dlv = (lv, k = 'lv') => Math.max(2, Math.min(60, lv + diff()[k]));
-const wildOpts = w => ({scene: sceneOf(), weather: G.map.kind === 'outdoor' ? G.weather : null, kind: 'wild', team: G.st.team, enemy: [createMon(w.sp, w.legend ? dlv(w.lv) : dlv(w.lv, 'wild'), {glow: !!window.__forceGlow || Math.random() < (G.st.lure > 0 ? 1 / 6 : flag('has_charm') ? 1 / 16 : 1 / 64)})], bag: G.st.bag, ...battleHooks});
+const wildOpts = w => ({scene: sceneOf(), weather: G.map.kind === 'outdoor' ? G.weather : null, kind: 'wild', team: G.st.team, enemy: [createMon(w.sp, w.legend ? dlv(w.lv) : dlv(w.lv, 'wild'), {glow: !!window.__forceGlow || Math.random() < (G.st.lure > 0 ? 1 / 6 : G.map.def.glowBoost ? 1 / 12 : flag('has_charm') ? 1 / 16 : 1 / 64)})], bag: G.st.bag, ...battleHooks});
 function trainerOpts(id) {
   const tr = TRAINERS[id];
   return {...battleHooks, scene: sceneOf(), weather: G.map.kind === 'outdoor' ? G.weather : null, kind: tr.kind || 'trainer', trainer: tr.name, team: G.st.team, bag: G.st.bag, enemyBag: diff().berry ? {...(tr.bag || {}), super_berry: ((tr.bag || {}).super_berry || 0) + diff().berry} : {...(tr.bag || {})}, enemy: tr.team.map(([sp, lv, held]) => { const rv = G.st.rival || RIVAL_PICK[G.st.starter] || 'sproutle', id = sp === '$rival' ? rv : sp === '$rival+' ? SPECIES[rv].evolve.to : sp, m = createMon(id, dlv(lv)); if (held) m.held = held; return m; })};
 }
-function battleFlow(opts) { opts = {...opts, xpMult: diff().xp, catchMult: diff().catch, foeHeals: diff().berry ? 2 : 1}; held = []; Sound.sfx('encounter'); return new Promise(res => { G.enc = {phase: 'close', t: 0, opts, res}; }); }
+function battleFlow(opts) { opts = {...opts, xpMult: diff().xp * (hasBonus(G.st, 'heart') ? 1.2 : 1), catchMult: diff().catch, foeHeals: diff().berry ? 2 : 1}; held = []; Sound.sfx('encounter'); return new Promise(res => { G.enc = {phase: 'close', t: 0, opts, res}; }); }
 function startEncounter(forced) {
   P.steps = 0; held = []; G.lastFished = !!(forced && forced.fished);
   const w = forced || pickWild(G.map), fx = P.x + DX[P.face], fy = P.y + DY[P.face], ok = G.map.at(fx, fy) === 'g';
@@ -690,7 +771,8 @@ function update(dt, t) {
   if (G.enc && G.enc.phase === 'battle') { Battle.update(dt); updateEncounter(dt); return; }
   if (G.mode === 'play' && G.st) { G.st.time = (G.st.time || 0) + dt; if (G.map && Math.floor(t * 2) !== G._wt) { G._wt = Math.floor(t * 2); updateWeather(true); } }
   updateGuide(dt);
-  if (G.mode === 'play' && G.st && !G.enc && (G.achT = (G.achT || 0) - dt) <= 0) { G.achT = .5; for (const a of checkAch(G.st, {badges: badgeCount})) { Sound.sfx('levelup'); UI.toast(`Stamp earned: ${a.name}! +${a.reward} shells`, 3800); } }
+  if (G.mode === 'play' && G.st && !G.enc && (G.achT = (G.achT || 0) - dt) <= 0) { G.achT = .5; const fresh = checkAch(G.st, {badges: badgeCount}); for (const a of fresh) { Sound.sfx('levelup'); UI.toast(`Stamp earned: ${a.name}! +${a.reward} shells`, 3800); G.achT = 4; }
+    if (!fresh.length) { G.st.trophies = G.st.trophies || {}; const ts = trophyState(G.st), nw = [...ts.list.filter(x => x.won), ...(ts.all ? [GRAND] : [])].find(x => !G.st.trophies[x.id]); if (nw) { G.st.trophies[nw.id] = true; if (G.map.id !== 'runehall' || nw === GRAND) { Sound.sfx('victory'); UI.toast(`New trophy in the Rune Hall: ${nw.name}!`, 4200); G.achT = 4.5; } } } }
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
   if (G.map && G.map.def.braziers && G.mode === 'play') for (const l of G.map.lanterns) if (l.litAt == null && P.y <= l.y + 3) {
     l.litAt = G.t; Sound.sfx('ignite');
@@ -698,6 +780,7 @@ function update(dt, t) {
   }
   if (G.legendIn && G.legendIn.t != null) G.legendIn.t += dt;
   updateFishing(dt);
+  updateFieldFx(dt);
   updatePlayer(dt);
   updateNpcs(dt);
   updateEncounter(dt);
@@ -707,6 +790,8 @@ function update(dt, t) {
     if (p.life > p.max) { P_.splice(i, 1); continue; }
     p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.k === 'leaf') { p.vy += 220 * dt; p.rot += dt * 8; }
+    else if (p.k === 'chip') p.vy += 420 * dt;
+    else if (p.k === 'spark') { p.vx *= .93; p.vy *= .93; }
     else if (p.k === 'smoke' || p.k === 'steam') p.vx += Math.sin(t + p.y * .05) * 4 * dt;
     else if (p.k === 'fall') { p.x += Math.sin(p.life * 2.2 + p.rot) * 26 * dt; p.rot += dt * 2.5; }
     else if (p.k === 'puff') { p.vx *= .9; p.vy *= .9; }
@@ -758,7 +843,7 @@ function render(t) {
         ctx.beginPath(); ctx.moveTo(w.x * T + 4 + ox, w.y * T + oy); ctx.lineTo(w.x * T + 12 + ox, w.y * T + oy); ctx.stroke();
       }
     }
-  } else D.drawWalls(map, t, dusk);
+  } else { D.drawWalls(map, t, dusk); if (map.def.hall) { const ts = trophyState(G.st); D.drawHall(map, t, ts.n / TROPHIES.length); } }
 
   const list = [];
   if (map.kind === 'outdoor') {
@@ -781,10 +866,25 @@ function render(t) {
     for (const s of map.signsPos) list.push([s.y * T + T - 8, () => D.drawSign(s)]);
     for (const l of map.lanterns) if (vis(l.x * T, l.y * T)) list.push([l.y * T + T - 8, () => map.def.braziers ? D.drawBrazier(l, t, D.brazierK(l)) : D.drawLantern(l, t, dusk)]);
     for (const r of map.rocks) if ((r.fixed || !flag('path_clear')) && vis(r.x * T, r.y * T)) list.push([r.y * T + T - 6, () => D.drawRock(r)]);
+    for (const o of map.obstacles) {
+      if (!vis(o.x * T, o.y * T)) continue;
+      const e = G.fieldFx && G.fieldFx.ob === o ? G.fieldFx : null, hole = holeAt(map, o.x, o.y);
+      if (flag(o.flag) && !e) { if (hole) list.push([o.y * T + 2, () => D.drawCleared(o, t, true)]); else if (o.c === 'n') list.push([o.y * T + T - 8, () => D.drawCleared(o, t, false)]); continue; }
+      if (e && hole && e.k > .3) list.push([o.y * T + 2, () => D.drawCleared(o, t, true)]);
+      list.push([o.y * T + T - 6, () => D.drawObstacle(o, t, e ? {k: e.k, dx: e.dx, dy: e.dy} : null)]);
+    }
   } else {
     for (const f of map.furn) list.push([f.c === 'B' ? (f.y + 2) * T - 6 : f.c === 'k' ? f.y * T + T : f.y * T + T - 6, () => D.drawFurn(map, f, t)]);
   }
   for (const i of liveItems()) list.push([i.y * T + T - 10, () => D.drawPouch(i, t)]);
+  for (const s of liveShards()) if (vis(s.x * T, s.y * T)) list.push([s.y * T + T - 8, () => D.drawShard(s, t)]);
+  if (map.def.hall) {
+    const ts = trophyState(G.st);
+    for (const r of map.runes) if (ts.list[r.i]) list.push([r.y * T + T - 4, () => D.drawTrophy(r, t, ts.list[r.i].id, ts.list[r.i].won)]);
+    if (map.heart) list.push([map.heart.y * T + T - 4, () => D.drawTrophy(map.heart, t, 'grand', ts.all, ts.n / TROPHIES.length)]);
+  }
+  if (G.fieldFx) { const e = G.fieldFx, h = helperPos(), k = Math.min(1, e.t / .25) * (e.t > 1.35 ? Math.max(0, 1 - (e.t - 1.35) / .25) : 1), hop = Math.abs(Math.sin(e.t * 7)) * (e.t < 1.3 ? 5 : 0);
+    list.push([h.y, () => { if (k > 0) drawCreature(ctx, e.sp, h.x, h.y - hop, .46 * k, t, {flip: h.x > P.x * T + T / 2 ? false : true, glow: e.glow}); }]); }
   for (const p of livePets()) list.push([p.y * T + T - 8, () => {
     drawCreature(ctx, p.sp, p.x * T + T / 2, p.y * T + T - 8, .5, t, {sleep: true, flip: p.x % 2 === 0});
     const z = (t * .5 + p.x * .3) % 1; ctx.fillStyle = `rgba(255,248,232,${1 - z})`; ctx.font = '900 12px Nunito, system-ui, sans-serif'; ctx.fillText('z', p.x * T + T / 2 + 10 + z * 8, p.y * T + 6 - z * 18);
@@ -797,7 +897,7 @@ function render(t) {
     list.push([nfy, () => D.drawChar(nx, nfy, n.face, n.phase, n.moving, PALS[n.pal], t + n.hx, {rod: n.rod && !n.talking})]);
   }
   const ld = lead();
-  if (G.mode === 'play' && ld && F.on) {
+  if (G.mode === 'play' && ld && F.on && !G.fieldFx) {
     const fx2 = (F.sx + (F.x - F.sx) * F.prog) * T + T / 2, fy2 = (F.sy + (F.y - F.sy) * F.prog) * T + T - 8, hop = F.prog < 1 ? Math.sin(F.prog * Math.PI) * 4 : 0;
     const sc = (SPRITE_H[ld.species] || 60) >= 70 ? .44 : .52;
     list.push([fy2 - (F.x === P.x && F.y === P.y ? 30 : 0), () => drawCreature(ctx, ld.species, fx2, fy2 - hop, sc, t, {flip: F.face === 'right', glow: ld.glow})]);
@@ -816,6 +916,10 @@ function render(t) {
     else if (p.k === 'steam') circ(ctx, p.x, p.y, 3 + p.life * 5, `rgba(255,255,255,${a * .35})`);
     else if (p.k === 'ember') circ(ctx, p.x, p.y, 1.6, `rgba(255,${150 + Math.round(80 * a)},60,${a})`);
     else if (p.k === 'puff') circ(ctx, p.x, p.y, 5 + p.life * 14, `rgba(250,244,226,${a * .8})`);
+    else if (p.k === 'chip') circ(ctx, p.x, p.y, p.r * Math.min(1, a * 2), p.c);
+    else if (p.k === 'flame') { circ(ctx, p.x, p.y, 7 * a + 2, `rgba(255,${Math.round(120 + 100 * a)},50,${a})`); circ(ctx, p.x, p.y, 3 * a + 1, `rgba(255,240,180,${a})`); }
+    else if (p.k === 'spark') { ctx.globalCompositeOperation = 'lighter'; glow(ctx, p.x, p.y, 10, a * .8, '159,227,216'); ctx.globalCompositeOperation = 'source-over'; circ(ctx, p.x, p.y, 2 * a + .5, '#f2fffd'); }
+    else if (p.k === 'swirl') { ctx.strokeStyle = `rgba(255,255,255,${a * .85})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 6 + p.life * 10, p.rot + p.life * 9, p.rot + p.life * 9 + 2.4); ctx.stroke(); }
     else if (p.k === 'heart') { if (p.life < 0) continue; const s2 = 5; ctx.fillStyle = `rgba(242,108,140,${Math.min(1, a * 2)})`; ctx.beginPath(); ctx.moveTo(p.x, p.y + s2); ctx.bezierCurveTo(p.x - s2 * 1.6, p.y - s2 * .2, p.x - s2 * .6, p.y - s2 * 1.4, p.x, p.y - s2 * .4); ctx.bezierCurveTo(p.x + s2 * .6, p.y - s2 * 1.4, p.x + s2 * 1.6, p.y - s2 * .2, p.x, p.y + s2); ctx.fill(); }
     else if (p.k === 'fall') { ctx.save(); ctx.globalAlpha = Math.min(1, a * 3); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(Math.cos(p.life * 4 + p.rot), 1); ell(ctx, 0, 0, 4.5, 2.4, p.c); ctx.restore(); }
     else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ell(ctx, 0, 0, 4, 2, `rgba(110,196,80,${a})`); ctx.restore(); }
@@ -844,7 +948,7 @@ function render(t) {
       }
     }
     D.lightOutdoor(map, t, dusk, vis, {x: px, y: py + T / 2});
-  } else D.lightIndoor(map, t, dusk);
+  } else if (map.def.hall) { const ts = trophyState(G.st); D.lightHall(map, t, ts.n / TROPHIES.length, r => ts.list[r.i] && ts.list[r.i].won, ts.all); } else D.lightIndoor(map, t, dusk);
 
   const cw = cv.width, ch = cv.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -922,6 +1026,7 @@ document.getElementById('dlg').addEventListener('pointerdown', e => { if (!e.tar
 function startPlay(st, first) {
   G.st = st; if (!G.st.flags) G.st.flags = {}; if (!G.st.bag) G.st.bag = {}; if (!G.st.team) G.st.team = []; if (!G.st.box) G.st.box = []; if (G.st.shells == null) G.st.shells = 0;
   G.lastOutdoor = null; G.st.seen = G.st.seen || {}; G.st.caught = G.st.caught || {};
+  if (!G.st.trophies) { G.st.trophies = {}; const ts = trophyState(G.st); for (const x of ts.list) if (x.won) G.st.trophies[x.id] = true; if (ts.all) G.st.trophies.grand = true; }
   for (const m of G.st.team.concat(G.st.box)) { markCaught(m.species); if (m.friend == null) m.friend = 90; }
   lastGoal = goal();
   G.fade = {phase: 'out', t: 0, fn: () => { G.mode = 'play'; enterMap(G.st.map, G.st.x, G.st.y, G.st.face); }, done: () => { if (first) runScript(SCRIPTS.intro); }};

@@ -69,6 +69,7 @@ export const PALS = {
   nico: {cap: '#7b5cc4', capD: '#5d4399', pom: '#ffd84a', scarf: '#46b37a', body: '#f0ede2', bodyL: '#ffffff', hair: '#5a3b2a'},
   mum: {hat: false, hair: '#7a4526', scarf: '#f4d35e', body: '#d9707a', bodyL: '#ec9aa2'},
   henrik: {cap: '#8a603a', capD: '#6e4a2c', pom: '#8a603a', scarf: '#3c6fb8', body: '#6b8f6a', bodyL: '#86a985', hair: '#3b2a22'},
+  odo: {cap: '#3a4a8a', capD: '#2a3668', pom: '#ffd84a', scarf: '#d9a514', body: '#4a4e7a', bodyL: '#6a6ea0', hair: '#e8e4dc'},
   ove: {cap: '#e2b33c', capD: '#b8902a', pom: '#e2b33c', scarf: '#3c6fb8', body: '#f2c94c', bodyL: '#ffe08a', hair: '#c9c4b8'},
   lina: {hat: false, hair: '#d9843f', scarf: '#7fd3c3', body: '#f49ac1', bodyL: '#ffc2dc'},
   bram: {cap: '#6b8f3a', capD: '#4f6d29', pom: '#e2683c', scarf: '#e2683c', body: '#8a6a44', bodyL: '#a8865c', hair: '#3b2a22', pack: true},
@@ -138,7 +139,7 @@ export const MAPS = {
       'T....=.ffffff=....=...ggg.TT',
       'T....=L......=....=T......TT',
       'T....=.S.....=....=.....S..T',
-      'T....=======================',
+      '============================',
       'TT.T.....L...=.......L..HH.T',
       'T............=............ST',
       'T.......~~~..=.....gggggg..T',
@@ -146,7 +147,7 @@ export const MAPS = {
       'T....~~~~~~~.=..T..gggggg..T',
       'T....~~~~~~~.=.....gggggg..T',
       'T.....~~~~~..=.............T',
-      'TT......~~...=....T.....TTTT',
+      'TT.v....~~...=....T.....TTTT',
       'TTT.TT..TTT.S=TT..TTTTTTTTTT',
       'TTTTTTTTTTTTT=TTTTTTTTTTTTTT'
     ],
@@ -158,15 +159,16 @@ export const MAPS = {
       {x: 3, y: 2, w: 4, h: 3, door: 5, to: 'home', roof: '#d9643f', roofD: '#a9452a', roofL: '#ec8a5e'},
       {x: 16, y: 3, w: 4, h: 3, door: 18, to: 'nicohouse', roof: '#3d8f9e', roofD: '#2a6874', roofL: '#5fb3c0'}
     ],
-    warps: [{x: 27, y: 9, to: 'route', tx: 1, ty: 8, face: 'right'}, {x: 13, y: 0, to: 'meadow', tx: 19, ty: 16, face: 'up'}, {x: 13, y: 19, to: 'shore', tx: 19, ty: 1, face: 'down'}],
-    signs: {'26,11': ['beat_sol', 'The Old Well. Its lid is off and a rope ladder hangs inside. Walk into the well from any side to climb down!', 'The Old Well. Nobody remembers who sealed it, or why.'], '7,8': 'Driftwood Village. Follow the roads: Mossy Route east, Sunpetal Meadow north, Saltspray Shore south.', '12,1': 'North: Sunpetal Meadow, a field of flowers.', '24,8': 'East: Mossy Route, towards the lighthouse.', '12,18': 'South: Saltspray Shore and the sea.'},
+    warps: [{x: 0, y: 9, to: 'runehall', tx: 7, ty: 11, face: 'up'}, {x: 27, y: 9, to: 'route', tx: 1, ty: 8, face: 'right'}, {x: 13, y: 0, to: 'meadow', tx: 19, ty: 16, face: 'up'}, {x: 13, y: 19, to: 'shore', tx: 19, ty: 1, face: 'down'}],
+    signs: {'26,11': ['beat_sol', 'The Old Well. Its lid is off and a rope ladder hangs inside. Walk into the well from any side to climb down!', 'The Old Well. Nobody remembers who sealed it, or why.'], '7,8': 'Driftwood Village. Follow the roads: Rune Hall west, Mossy Route east, Sunpetal Meadow north, Saltspray Shore south.', '12,1': 'North: Sunpetal Meadow, a field of flowers.', '24,8': 'East: Mossy Route, towards the lighthouse.', '12,18': 'South: Saltspray Shore and the sea.'},
     npcs: [
       {id: 'nico', x: 11, y: 11, pal: 'nico', name: 'Nico', script: 'nico_village', hide: 'nico_route'},
       {id: 'ove', x: 12, y: 14, face: 'left', fixed: true, rod: true, pal: 'ove', name: 'Ove', script: 'ove'},
       {id: 'lina', x: 10, y: 4, wander: 2, pal: 'lina', name: 'Lina', script: 'lina'},
       {id: 'wren', x: 7, y: 10, face: 'up', pal: 'wren', name: 'Wren', script: 'wren', stall: true}
     ],
-    items: [{x: 3, y: 11, item: 'orb', n: 2, flag: 'item_v1'}, {x: 25, y: 7, item: 'shells', n: 40, flag: 'item_v2'}]
+    items: [{x: 3, y: 11, item: 'orb', n: 2, flag: 'item_v1'}, {x: 25, y: 7, item: 'shells', n: 40, flag: 'item_v2'}],
+    shards: [{x: 3, y: 18, id: 'village'}]
   },
 
   route: {
@@ -187,7 +189,7 @@ export const MAPS = {
       'T.T.........=...~~.T....=.gggggg.T.T',
       'T....gggggg.====bb=======.gggggg...T',
       'T..T.gggggg.....~~......=.gggggg...T',
-      'T....gggggg..T..~~....T.=.gggggg..TT',
+      'T....gggggg..T..~~....T.=.ggggggq.TT',
       'TT...gggggg.....~~.TT..S=T....TT.TTT',
       'TTTTTTTTTTTTTTTT~~TTTTTT=TTTTTTTTTTT'
     ],
@@ -216,7 +218,8 @@ export const MAPS = {
       {x: 30, y: 2, item: 'tonic', n: 1, flag: 'item_r1'},
       {x: 12, y: 14, item: 'berry', n: 2, flag: 'item_r2'},
       {x: 33, y: 13, item: 'shells', n: 50, flag: 'item_r3'}
-    ]
+    ],
+    shards: [{x: 32, y: 14, id: 'route'}]
   },
 
   meadow: {
@@ -224,7 +227,7 @@ export const MAPS = {
     encounters: [['breezel', 4, 6, 3], ['petalpuff', 4, 6, 3, 'day'], ['sunnybud', 4, 7, 2, 'day'], ['zappip', 4, 6, 2], ['gullet', 5, 6, 1], ['glimmoth', 6, 7, 1, 'dusk'], ['fungloom', 5, 6, 1, 'dusk'], ['emberfly', 5, 7, 2, 'dusk']],
     rows: [
       'TTTTTTTTTTTTTT=TTTTTTTTTTTTTTT',
-      'TT,,,..TT....S=.....TT.,,,TCTT',
+      'TT,,,..TT....S=.....TTv,,,TCTT',
       'T,,,,,......,,=,,.......,,YG,T',
       'T,,gggg.....,,=,,..gggggg.,,,T',
       'T..gggg.......=....gggggg....T',
@@ -259,7 +262,9 @@ export const MAPS = {
       {id: 'bee2', x: 6, y: 7, wander: 2, sprite: 'bee', name: 'Bee', script: 'bee2', show: 'quest_bees', hide: 'bee2'},
       {id: 'bee3', x: 27, y: 14, wander: 2, sprite: 'bee', name: 'Bee', script: 'bee3', show: 'quest_bees', hide: 'bee3'}
     ],
-    items: [{x: 2, y: 1, item: 'orb', n: 2, flag: 'item_m1'}, {x: 27, y: 4, item: 'berry', n: 2, flag: 'item_m2'}, {x: 5, y: 15, item: 'shells', n: 60, flag: 'item_m3'}]
+    items: [{x: 2, y: 1, item: 'orb', n: 2, flag: 'item_m1'}, {x: 27, y: 4, item: 'berry', n: 2, flag: 'item_m2'}, {x: 5, y: 15, item: 'shells', n: 60, flag: 'item_m3'}],
+    holes: {'22,1': {to: 'petalhollow', tx: 8, ty: 7, face: 'up'}},
+    shards: [{x: 28, y: 15, id: 'meadow'}]
   },
 
   shore: {
@@ -276,7 +281,7 @@ export const MAPS = {
       'T.HHHHH.....=..........gggg..S.T',
       'T.HHHHHS....=...~~.....gggg..x.T',
       'T...=========..~~~~....gggg....T',
-      'T..x....=====...~~.............T',
+      'T..q....=====...~~.............T',
       'T.......=..........x.....~~~...T',
       '~~......=.......gggg....~~~~~..~',
       '~~~.....=.......gggg.....~~~..~~',
@@ -294,7 +299,8 @@ export const MAPS = {
       {id: 'mira', x: 21, y: 9, wander: 1, pal: 'mira', name: 'Mira', script: 'mira'}
     ],
     items: [{x: 30, y: 4, item: 'orb', n: 3, flag: 'item_s1'}, {x: 4, y: 12, item: 'tonic', n: 1, flag: 'item_s2'}, {x: 29, y: 9, item: 'shells', n: 80, flag: 'item_s3'},
-      {x: 2, y: 1, item: 'seaglass', n: 1, flag: 'glass1'}, {x: 28, y: 7, item: 'seaglass', n: 1, flag: 'glass2'}, {x: 22, y: 12, item: 'seaglass', n: 1, flag: 'glass3'}]
+      {x: 2, y: 1, item: 'seaglass', n: 1, flag: 'glass1'}, {x: 28, y: 7, item: 'seaglass', n: 1, flag: 'glass2'}, {x: 22, y: 12, item: 'seaglass', n: 1, flag: 'glass3'}],
+    holes: {'3,9': {to: 'tidehollow', tx: 8, ty: 7, face: 'up'}}
   },
 
   marsh: {
@@ -316,8 +322,8 @@ export const MAPS = {
       'T.gggg....~~~...=.......~~~....T',
       'T.gggg.....~~...=..gggg..~~~...T',
       'T.gggg..L...~~..=..gggg...~~~..T',
-      'T............~~.=........~~~~..T',
-      'TT..T..........==........~~~..TT',
+      'T............~~.=........~~~~v.T',
+      'TT..T..........==........~~~T.TT',
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT'
     ],
     warps: [{x: 22, y: 0, to: 'route', tx: 24, ty: 14, face: 'up'}],
@@ -330,7 +336,8 @@ export const MAPS = {
       {id: 'wade', x: 16, y: 11, face: 'up', pal: 'wade', name: 'Wade', script: 'wade'},
       {id: 'fen', x: 5, y: 8, face: 'right', fixed: true, pal: 'fen', name: 'Old Fen', script: 'fen'}
     ],
-    items: [{x: 30, y: 3, item: 'berry', n: 3, flag: 'item_w1'}, {x: 2, y: 14, item: 'tonic', n: 1, flag: 'item_w2'}, {x: 29, y: 10, item: 'shells', n: 100, flag: 'item_w3'}]
+    items: [{x: 30, y: 3, item: 'berry', n: 3, flag: 'item_w1'}, {x: 2, y: 14, item: 'tonic', n: 1, flag: 'item_w2'}, {x: 29, y: 10, item: 'shells', n: 100, flag: 'item_w3'}],
+    shards: [{x: 29, y: 15, id: 'marsh'}]
   },
 
   hollow: {
@@ -338,7 +345,7 @@ export const MAPS = {
     encounters: [['magmite', 9, 12, 3], ['pebblit', 9, 12, 3], ['cindercrow', 10, 12, 2], ['crystallo', 11, 12, 1, 'dusk'], ['zappip', 9, 11, 1, 'day']],
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-      'TTT..x....TT.....gggg...x..TTT',
+      'TTT..x....TT.....gggg...q..TTT',
       'TT....gggg......~~gggg..HHHHHT',
       'T.....gggg....~~~~~.....HHHHHT',
       'T..x..gggg...~~~~~~~...CHHHHHT',
@@ -367,7 +374,8 @@ export const MAPS = {
       {id: 'geo', x: 10, y: 12, wander: 1, pal: 'geo', name: 'Geo', script: 'geo'},
       {id: 'nico_h', x: 6, y: 15, face: 'up', pal: 'nico', name: 'Nico', script: 'nico_hollow', hide: 'beat_marla'}
     ],
-    items: [{x: 3, y: 1, item: 'berry', n: 2, flag: 'item_h1'}, {x: 23, y: 13, item: 'orb', n: 3, flag: 'item_h2'}, {x: 16, y: 1, item: 'shells', n: 120, flag: 'item_h3'}]
+    items: [{x: 3, y: 1, item: 'berry', n: 2, flag: 'item_h1'}, {x: 23, y: 13, item: 'orb', n: 3, flag: 'item_h2'}, {x: 16, y: 1, item: 'shells', n: 120, flag: 'item_h3'}],
+    shards: [{x: 26, y: 1, id: 'hollow'}]
   },
 
   ridge: {
@@ -382,7 +390,7 @@ export const MAPS = {
       'TTT..........====.........TTTT',
       'TT..gggg.....=..=...gggg...TTT',
       'TT..gggg..x..=..=...gggg....TT',
-      'T...gggg.....=..=...gggg..x..T',
+      'T...gggg.....=..=...gggg..q..T',
       'T.......======..=====........T',
       'T..x....=..~~~~.....=..gggg..T',
       'T.......=.~~~~~~....=..gggg..T',
@@ -406,7 +414,8 @@ export const MAPS = {
       {id: 'yuki', x: 4, y: 9, face: 'right', pal: 'yuki', name: 'Yuki', script: 'yuki'},
       {id: 'nico_r', x: 12, y: 13, face: 'down', pal: 'nico', name: 'Nico', script: 'nico_ridge'}
     ],
-    items: [{x: 2, y: 8, item: 'tonic', n: 2, flag: 'item_r4'}, {x: 25, y: 4, item: 'berry', n: 3, flag: 'item_r5'}, {x: 28, y: 17, item: 'shells', n: 200, flag: 'item_r6'}]
+    items: [{x: 2, y: 8, item: 'tonic', n: 2, flag: 'item_r4'}, {x: 25, y: 4, item: 'berry', n: 3, flag: 'item_r5'}, {x: 28, y: 17, item: 'shells', n: 200, flag: 'item_r6'}],
+    holes: {'26,8': {to: 'frosthollow', tx: 8, ty: 7, face: 'up'}}
   },
 
   greenhouse: {
@@ -514,7 +523,7 @@ export const MAPS = {
       'TTT........TTTTT.~~~~~~gg.TT',
       'TTT.TTTTTTTuuuTT.~~~~~~TT.TT',
       'TTT.T..ggTT...TT........T.TT',
-      'TTT.TTgTTTT...TTTTTgggTTT.TT',
+      'TTT.TTnTTTT...TTTTTgggTTT.TT',
       'TTT.......................TT',
       'TTTTTTTTTTTTTTGTTTTTTTTTTTTT',
       'T.ggg....T...Y...T...~~~...T',
@@ -532,7 +541,8 @@ export const MAPS = {
     chests: {'11,1': {item: 'rare_orb', n: 3, flag: 'chest_grotto'}, '18,1': {item: 'star_charm', n: 1, flag: 'chest_mimic', mimic: {sp: 'mimichest', lv: 13}}},
     texts: {'~': 'Dark, still water. Something glows deep below.', T: 'Damp rock, cold to the touch.'},
     npcs: [],
-    items: [{x: 2, y: 17, item: 'berry', n: 3, flag: 'item_gr1'}, {x: 25, y: 12, item: 'tonic', n: 2, flag: 'item_gr2'}, {x: 13, y: 3, item: 'shells', n: 150, flag: 'item_gr3'}]
+    items: [{x: 2, y: 17, item: 'berry', n: 3, flag: 'item_gr1'}, {x: 25, y: 12, item: 'tonic', n: 2, flag: 'item_gr2'}, {x: 13, y: 3, item: 'shells', n: 150, flag: 'item_gr3'}],
+    shards: [{x: 5, y: 10, id: 'grotto'}]
   },
 
   burrow: {
@@ -643,8 +653,8 @@ export const MAPS = {
       'TT....T......T.~~~~T...TTT',
       'TTTTT.TTTT.u.T.~~~TT.u..TT',
       'TCG...T....gggg.......TTTT',
-      'TTTY..T....gggg..TTTT...TT',
-      'TTTTT......HHH...TT....uTT',
+      'TTTY..T....gggg..TTTTn..TT',
+      'TTTTT......HHH...TT.....TT',
       'TTTTTTTT...HHH...TTTTTTTTT',
       'TTTTTTTTT.......TTTTTTTTTT',
       'TTTTTTTTTTTTTTTTTTTTTTTTTT'
@@ -657,7 +667,8 @@ export const MAPS = {
     chests: {'1,12': {item: 'star_orb', n: 2, flag: 'chest_deep'}},
     texts: {'~': 'An underground river, cold and black.', T: 'Damp stone, laced with glowing threads.'},
     npcs: [],
-    items: [{x: 22, y: 2, item: 'golden_berry', n: 1, flag: 'item_dp1'}, {x: 1, y: 7, item: 'revive_seed', n: 1, flag: 'item_dp2'}, {x: 21, y: 8, item: 'shells', n: 400, flag: 'item_dp3'}]
+    items: [{x: 22, y: 2, item: 'golden_berry', n: 1, flag: 'item_dp1'}, {x: 1, y: 7, item: 'revive_seed', n: 1, flag: 'item_dp2'}, {x: 21, y: 8, item: 'shells', n: 400, flag: 'item_dp3'}],
+    shards: [{x: 23, y: 14, id: 'deep'}]
   },
 
   crystal: {
@@ -825,8 +836,8 @@ export const MAPS = {
       'T....u..........gggT',
       'Tgg..............ggT',
       'Tggg.....~~.....gggT',
-      'T.gg..u.~~~~.u..ggTT',
-      'TT......~~.....u..TT',
+      'T.gg..u.~~~~.u..gTTT',
+      'TT......~~.....uv.TT',
       'TTT..S...=......TTTT',
       'TTTTTTTTT=TTTTTTTTTT'
     ],
@@ -835,7 +846,8 @@ export const MAPS = {
     signs: {'5,12': 'Glowcap Grove. Push the mossy stone into its nook. Stuck? Step out of the grove and back in.'},
     chests: {'15,2': {item: 'rare_orb', n: 2, flag: 'chest_grove'}},
     npcs: [],
-    items: [{x: 3, y: 1, item: 'shells', n: 60, flag: 'item_g1'}]
+    items: [{x: 3, y: 1, item: 'shells', n: 60, flag: 'item_g1'}],
+    shards: [{x: 17, y: 11, id: 'grove'}]
   },
 
   cliffs: {
@@ -863,7 +875,101 @@ export const MAPS = {
     warps: [{x: 0, y: 5, to: 'route', tx: 32, ty: 6, face: 'left'}, {x: 2, y: 0, to: 'hollow', tx: 2, ty: 16, face: 'up'}],
     signs: {'3,1': 'North: Cinder Hollow. The ground gets hot up there!', '13,6': ['light_on', 'Lumen Lighthouse. Shining again, thanks to a young trainer.', 'Lumen Lighthouse. Keeper Marla is in, but the lamp is dark.']},
     npcs: [{id: 'nico3', x: 10, y: 4, face: 'down', pal: 'nico', name: 'Nico', script: 'nico_cliffs', show: 'path_clear'}],
-    items: [{x: 20, y: 6, item: 'berry', n: 2, flag: 'item_c1'}]
+    items: [{x: 20, y: 6, item: 'berry', n: 2, flag: 'item_c1'}],
+    shards: [{x: 20, y: 1, id: 'cliffs'}]
+  },
+
+  // ---------- secret grottos (hidden under obstacles) ----------
+  petalhollow: {
+    name: 'Petal Hollow', kind: 'outdoor', music: 'grove', seed: 231, theme: 'burrow', dark: true, dim: 'rgb(120,132,150)', cave: true, scene: 'cave', glowBoost: true,
+    encounters: [['glimmoth', 6, 8, 2], ['petalpuff', 6, 8, 2], ['breezel', 6, 8, 2], ['nimbuzz', 7, 8, 1], ['sunnybud', 6, 8, 2, 'day'], ['emberfly', 6, 8, 2, 'dusk']],
+    rows: [
+      'TTTTTTTTTTTTTTTT',
+      'TT..ggg..uTTT.CT',
+      'T..ggggg...TTvTT',
+      'T.ggg..u.......T',
+      'T....TT..,,,,.uT',
+      'TT.u.TT..ggg...T',
+      'TTT.......ggg.TT',
+      'TTTTTT..=..TTTTT',
+      'TTTTTTTT=TTTTTTT'
+    ],
+    entry: {x: 8, y: 7, face: 'up'},
+    warps: [{x: 8, y: 8, to: 'meadow', tx: 22, ty: 2, face: 'down'}],
+    chests: {'14,1': {item: 'sun_drop', n: 1, flag: 'chest_petal'}},
+    texts: {T: 'Packed earth, laced with flower roots.'},
+    npcs: [],
+    items: [{x: 3, y: 6, item: 'glow_lure', n: 1, flag: 'item_ph1'}],
+    shards: [{x: 1, y: 4, id: 'petal'}]
+  },
+  tidehollow: {
+    name: 'Tide Hollow', kind: 'outdoor', music: 'grove', seed: 241, theme: 'cave', dark: true, dim: 'rgb(100,120,170)', cave: true, scene: 'cave', glowBoost: true,
+    encounters: [['otterpop', 6, 9, 3], ['crabbit', 6, 9, 2], ['pebblit', 7, 9, 2], ['lanterneel', 8, 9, 1]],
+    fish: [['lumikoi', 7, 9, 2], ['lanterneel', 7, 9, 2], ['otterpop', 6, 8, 2]],
+    rows: [
+      'TTTTTTTTTTTTTTTT',
+      'TTT...TTTT..TCTT',
+      'T....~~~~~...q.T',
+      'T.gg~~~~~~~..ggT',
+      'T.gg.~~~~~...ggT',
+      'TT....~~~..u...T',
+      'TTT.u......T.TTT',
+      'TTTTTT..=..TTTTT',
+      'TTTTTTTT=TTTTTTT'
+    ],
+    entry: {x: 8, y: 7, face: 'up'},
+    warps: [{x: 8, y: 8, to: 'shore', tx: 3, ty: 10, face: 'down'}],
+    chests: {'13,1': {item: 'rare_orb', n: 3, flag: 'chest_tide'}},
+    texts: {'~': 'A hidden sea pool. Tiny glowing fish dart under the surface.', T: 'Wet rock, crusted with tiny shells.'},
+    npcs: [],
+    items: [],
+    shards: [{x: 12, y: 6, id: 'tide'}]
+  },
+  frosthollow: {
+    name: 'Frost Hollow', kind: 'outdoor', music: 'sanctum', seed: 251, theme: 'crystal', dark: true, dim: 'rgb(110,115,175)', cave: true, scene: 'cave', glowBoost: true,
+    encounters: [['crystallo', 19, 22, 3], ['voltram', 19, 22, 2], ['zephyrin', 20, 22, 1], ['sonarwing', 20, 22, 1], ['luminmoth', 21, 22, 1, 'dusk']],
+    rows: [
+      'TTTTTTTTTTTTTTTT',
+      'T.....TTTTT..CTT',
+      'T.ggg..u..T...TT',
+      'T.ggg.........gT',
+      'TTnTTT..u..ggg.T',
+      'T..TTT.....ggg.T',
+      'T..TTTT..u.....T',
+      'TTTTTT..=..TTTTT',
+      'TTTTTTTT=TTTTTTT'
+    ],
+    entry: {x: 8, y: 7, face: 'up'},
+    warps: [{x: 8, y: 8, to: 'ridge', tx: 26, ty: 9, face: 'down'}],
+    chests: {'13,1': {item: 'star_orb', n: 2, flag: 'chest_frost'}},
+    texts: {T: 'Ice-blue crystal, cold enough to sting.'},
+    npcs: [],
+    items: [{x: 14, y: 6, item: 'golden_berry', n: 1, flag: 'item_fh1'}],
+    shards: [{x: 1, y: 6, id: 'frost'}]
+  },
+
+  // ---------- the Rune Hall: a trophy for each great deed ----------
+  runehall: {
+    name: 'Rune Hall', kind: 'indoor', seed: 17, hall: true, stone: true, music: 'sanctum', pillar: 'rune',
+    floor: ['#4a4c66', '#45475f', '#4f516c', '#474a62'], wall: '#3a3d58', wallS: '#323450',
+    rows: [
+      '###############',
+      '###############',
+      '#______E______#',
+      '#X_____R_____X#',
+      '#__A__RRR__A__#',
+      '#_____RRR_____#',
+      '#X____RRR____X#',
+      '#__A__RRR__A__#',
+      '#_____RRR_____#',
+      '#X____RRR____X#',
+      '#__A__RRR__A__#',
+      '#_____RRR_____#',
+      '#######m#######'
+    ],
+    entry: {x: 7, y: 11, face: 'up'},
+    exit: {map: 'village', x: 1, y: 9, face: 'right'},
+    npcs: [{id: 'odo', x: 9, y: 11, face: 'left', fixed: true, pal: 'odo', name: 'Archivist Odo', script: 'odo'}]
   },
 
   lighthouse: {
@@ -937,7 +1043,10 @@ export const TIPS = {
   fishing: 'Face any water and press A to cast. When the float dips and the ! appears, press A again, fast.',
   quest: 'Side quests and your progress are listed in your Journal.',
   badge: 'Keeper Marla only battles trainers with all four arena badges. Your Journal and trainer card show which ones you have.',
-  dungeon: 'Riddle stones open the crystal gates. The mini map only shows the parts of a dungeon you have explored.'
+  dungeon: 'Riddle stones open the crystal gates. The mini map only shows the parts of a dungeon you have explored.',
+  field: 'Brambles, cracked rocks and webbed dark passages hide secrets. A Gale, Stone or Ember creature on your team can clear them: face one and press A.',
+  shard: 'Lumen shards are hidden all over the island. Every four fuse into a lasting bonus. Your Journal shows your shards and field skills.',
+  hall: 'The Rune Hall shows your greatest deeds as trophies. Walk up to a pedestal and press A to read it.'
 };
 
 // Lighthouse Challenge: endless trainers after the story. Teams come from this pool and grow with your streak.
@@ -953,6 +1062,15 @@ export const TOWER = {
 // {rest:true} heals the team with a nap   {heal:true} heals with a sparkle   {starter:'id'}   {battle:'trainerId'} (script stops if you lose)
 // {give:'shells', n} adds money   {shop:true} opens Wren's stall   {box:true} storage box   {ending:true} relights the lamp and rolls credits
 export const SCRIPTS = {
+  odo: [
+    {if: '!met_odo', then: [
+      'Welcome to the Rune Hall, {name}! Only the greatest deeds on Lumen Isle earn a trophy in here.',
+      'Win all six, and the Grand Lumen Cup at the top of the hall is yours.',
+      {set: 'met_odo'}
+    ], else: ['Every trophy in this hall tells a story. I polish them every morning.']},
+    'You have won {trophies} of 6 trophies so far.',
+    {if: 'shards_all', then: ['You found all 12 Lumen shards. The Lumen Crown suits this hall perfectly.'], else: ['And you have found {shards} of 12 Lumen shards. Find them all and the Lumen Crown joins the collection.']}
+  ],
   intro: [{say: 'You wake to the smell of fresh bread. Something about today feels important.'}],
   mum: [
     {if: '!got_berries', then: [

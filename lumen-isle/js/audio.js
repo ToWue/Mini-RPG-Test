@@ -178,6 +178,7 @@ const FX = {
   evolve(t) { for (let i = 0; i < 12; i++) bell(sfxBus, freq('C5') * 2 ** (i / 6), t + i * .1, .08, .8); },
   swap(t) { voice(sfxBus, 500, t, .15, {type: 'triangle', vol: .1, slide: 1.8, send: .2}); },
   status(t) { voice(sfxBus, 300, t, .25, {type: 'triangle', vol: .1, slide: .7, send: .2}); voice(sfxBus, 360, t + .08, .2, {type: 'triangle', vol: .08, slide: .7, send: .2}); },
+  gust(t) { noise(sfxBus, t, .7, {vol: .22, hp: 700, send: .3}); voice(sfxBus, 300, t, .6, {type: 'sine', vol: .06, slide: 2.2, send: .3}); },
   chime(t) { bell(sfxBus, freq('E6'), t, .1, 1.4); bell(sfxBus, freq('B6'), t + .12, .08, 1.4); }
 };
 

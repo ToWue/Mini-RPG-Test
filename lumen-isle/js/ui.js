@@ -6,6 +6,7 @@ import {SPECIES, TYPE_NAMES, MOVES, CHART, TYPES, HELD, STAT_NAMES, moveTag} fro
 import {xpToNext, gainXp} from './battle/engine.js';
 import {iconCanvas} from './shop.js';
 import {achList, drawStamp} from './achievements.js';
+import {FIELD, SKILL_ORDER, helperFor, shardCount, SHARD_BONUS, SHARD_TOTAL} from './field.js';
 import {Creator, playerPal} from './look.js';
 import {G} from './core.js';
 import {drawChar} from './draw.js';
@@ -300,8 +301,8 @@ function cardImage() {
     const x = 34 + i * 120, y = 282, on = !!f[fl];
     rrect(x, y, 108, 26, 13, on ? '#ffd84a' : '#ece3cf'); g.fillStyle = on ? '#2b2a24' : '#a39b90'; g.font = '900 12px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText((on ? '\u2605 ' : '') + label, x + 54, y + 14); g.textAlign = 'left';
   });
-  const slot = (W - 48) / 4;
-  (st.team || []).slice(0, 4).forEach((m, i) => { const x = 24 + i * slot + 26; drawCreature(g, m.species, x, 366, .4, 1.2, {glow: m.glow}); g.fillStyle = '#2b2a24'; g.font = '900 12px Nunito, system-ui, sans-serif'; g.fillText(`${m.name} Lv ${m.level}`, x + 24, 352, slot - 52); });
+  const slot = (W - 48) / Math.max(4, Math.min(5, (st.team || []).length));
+  (st.team || []).slice(0, 5).forEach((m, i) => { const x = 24 + i * slot + 26; drawCreature(g, m.species, x, 366, .4, 1.2, {glow: m.glow}); g.fillStyle = '#2b2a24'; g.font = '900 12px Nunito, system-ui, sans-serif'; g.fillText(`${m.name} Lv ${m.level}`, x + 24, 352, slot - 52); });
   return cv;
 }
 function renderCard(body) {
@@ -371,6 +372,14 @@ function renderMenu() {
       p('Side quests', 'sub2');
       for (const [q, st2] of qs) { const r = mk('div', 'quest' + (st2 === 'Done' ? ' done' : '')); r.append(mk('b', '', q), mk('small', '', st2)); body.appendChild(r); }
     }
+    p('Field skills', 'sub2');
+    for (const c of SKILL_ORDER) {
+      const fs = FIELD[c], m = helperFor(M.st, fs.type), r = mk('div', 'quest ' + (m ? 'ready' : 'locked'));
+      r.append(mk('b', '', fs.label), mk('small', '', m ? `Ready: ${m.name}` : fs.needTeam)); body.appendChild(r);
+    }
+    const sc = shardCount(M.st);
+    p(`Lumen shards (${sc} of ${SHARD_TOTAL})`, 'sub2');
+    for (const b of SHARD_BONUS) { const on = sc >= b.n, r = mk('div', 'quest ' + (on ? 'ready' : 'locked')); r.append(mk('b', '', on ? '\u25c6 ' + b.name : b.name), mk('small', '', on ? b.desc : `At ${b.n} shards: ${b.desc}`)); body.appendChild(r); }
     const ids = logIds();
     const seen = M.st.seen || {}, caught = M.st.caught || {};
     p(`Creature log: ${ids.filter(i => caught[i]).length} caught, ${ids.filter(i => seen[i]).length} seen of ${ids.length}`, 'sub2');

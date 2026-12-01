@@ -2,6 +2,7 @@
 // Tap it (or press N) for a big view that also names every exit.
 import {MAPS} from './data.js';
 import {Sound} from './audio.js';
+import {fsFlag} from './field.js';
 
 const $ = id => document.getElementById(id);
 const el = {wrap: $('mini'), cv: $('miniCv'), big: $('bigmap'), bcv: $('bigCv'), name: $('bigName'), sub: $('bigSub')};
@@ -12,7 +13,7 @@ const PX = 8; // resolution of the cached tile image, per tile
 let base = {key: '', img: null}, last = 0, state = null, view = 'area';
 // Island overview: where each outdoor area sits (column, row). Indoor maps belong to the area around them.
 const ISLAND = {ridge: [0, 0], meadow: [0, 1], grove: [1, 1], hollow: [2, 1], village: [0, 2], route: [1, 2], cliffs: [2, 2], shore: [0, 3], marsh: [1, 3]};
-export const PARENT = {home: 'village', nicohouse: 'village', lighthouse: 'cliffs', greenhouse: 'meadow', tidepool: 'shore', sparkworks: 'marsh', forge: 'hollow', grotto: 'shore', ruins: 'ridge', burrow: 'marsh', magma: 'hollow', sanctum: 'ridge', deep: 'village', crystal: 'village'};
+export const PARENT = {runehall: 'village', petalhollow: 'meadow', tidehollow: 'shore', frosthollow: 'ridge', home: 'village', nicohouse: 'village', lighthouse: 'cliffs', greenhouse: 'meadow', tidepool: 'shore', sparkworks: 'marsh', forge: 'hollow', grotto: 'shore', ruins: 'ridge', burrow: 'marsh', magma: 'hollow', sanctum: 'ridge', deep: 'village', crystal: 'village'};
 const THEME_COL = {meadow: '#9ad66e', beach: '#f0dca8', marsh: '#7f9e5e', ash: '#9a877a', alpine: '#e4edf1'};
 const levels = id => { const e = MAPS[id].encounters; if (!e) return 'No wild creatures'; return 'Lv ' + Math.min(...e.map(x => x[1])) + '\u2013' + Math.max(...e.map(x => x[2])); };
 
@@ -67,6 +68,7 @@ function exits(map, flag) {
     out.push({x: w.x, y: w.y, dir, name: MAPS[w.to].name, closed: !!(w.need && !flag(w.need))});
   }
   for (const h of map.houses) if (h.to) out.push({x: h.door, y: h.y + h.h - 1, dir: 'door', name: MAPS[h.to].name});
+  for (const h of map.holes || []) if (flag(fsFlag(map.id, h.x, h.y))) out.push({x: h.x, y: h.y, dir: 'door', name: MAPS[h.to].name});
   if (map.def.exit) out.push({door: true, ...(() => { for (let y = 0; y < map.H; y++) for (let x = 0; x < map.W; x++) if (map.at(x, y) === 'm') return {x, y}; return {x: 0, y: 0}; })(), dir: 'down', name: MAPS[map.def.exit.map].name});
   return out;
 }
@@ -86,6 +88,13 @@ function paint(cv, s, st, big, t) {
   g.clearRect(0, 0, W, H); g.drawImage(base.img, 0, 0, W, H);
   for (const gt of map.gates || []) if (st.flag(gt.flag)) { g.fillStyle = (map.theme && map.theme.path ? map.theme.path[0] : '#ecd39c'); g.fillRect(gt.x * s, gt.y * s, s, s); }
   const fog = map.def.fog && st.fog && st.fog[map.id];
+  for (const o of map.obstacles || []) {
+    if (map.def.fog && !(fog && fog[o.y * map.W + o.x] === '1')) continue;
+    const done = st.flag(o.flag), hole = (map.holes || []).some(h => h.x === o.x && h.y === o.y);
+    if (!done) { g.fillStyle = o.c === 'v' ? '#2f5a2a' : o.c === 'q' ? '#6e6962' : '#0e0c14'; g.fillRect(Math.floor(o.x * s), Math.floor(o.y * s), Math.ceil(s), Math.ceil(s)); }
+    else if (hole) { g.fillStyle = '#1a1210'; g.beginPath(); g.arc((o.x + .5) * s, (o.y + .5) * s, Math.max(2, s * .38), 0, Math.PI * 2); g.fill(); }
+    else if (o.c === 'n') { g.fillStyle = '#ffb04a'; g.beginPath(); g.arc((o.x + .5) * s, (o.y + .5) * s, Math.max(1.5, s * .22), 0, Math.PI * 2); g.fill(); }
+  }
   if (map.def.fog) { g.fillStyle = '#1e1b18'; for (let y = 0; y < map.H; y++) for (let x = 0; x < map.W; x++) if (!fog || fog[y * map.W + x] !== '1') g.fillRect(Math.floor(x * s), Math.floor(y * s), Math.ceil(s), Math.ceil(s)); }
   const dot = (tx, ty, r, fill, ring = '#2b2a24') => { g.beginPath(); g.arc((tx + .5) * s, (ty + .5) * s, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.lineWidth = Math.max(1, r * .35); g.strokeStyle = ring; g.stroke(); };
   const r = Math.max(2.2, s * .42);

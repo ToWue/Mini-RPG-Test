@@ -1,10 +1,11 @@
 // Map loading, collision and the pre-rendered ground layer.
 import {T, G, rr, ell, circ, seeded} from './core.js';
 import {MAPS} from './data.js';
+import {OBSTACLES, fsFlag} from './field.js';
 
 const WALK = {outdoor: '.,=gbuo', indoor: '_Rmz'};
 // x = rock that always blocks (r is the rockslide Bram clears)
-const FLOORISH = '_RmkBtcpKlzX~';
+const FLOORISH = '_RmkBtcpKlzX~AE';
 const TREE_PAL = [['#2c6f30', '#3f9140', '#66b84e'], ['#285f3d', '#36864b', '#5cb065'], ['#3a7a29', '#4f9634', '#80c24b']];
 const FLOWER = ['#fff6e0', '#f49ac1', '#ffd84a', '#b9a3f0'];
 // Area themes: ground, grass, paths, trees, water. `tree` picks the tree shape in draw.js.
@@ -38,6 +39,7 @@ function loadMap(id) {
   const map = {
     id, def, kind, W, H, m, at, name: def.name, houses: def.houses || [], warps: def.warps || [], signs: def.signs || {},
     trees: [], fences: [], grass: [], water: [], lanterns: [], rocks: [], furn: [], walls: [], signsPos: [], glowcaps: [], boulders: [], chests: [], gates: [], riddles: [], pools: [],
+    obstacles: [], runes: [], heart: null, shards: def.shards || [], holes: Object.entries(def.holes || {}).map(([k, h]) => { const [x, y] = k.split(',').map(Number); return {x, y, ...h}; }),
     blades: {}, rustle: {}, flowers: [], windows: [], static: null, staticS: 0
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -58,6 +60,7 @@ function loadMap(id) {
       else if (c === 'C') map.chests.push({x, y, ...(def.chests || {})[x + ',' + y]});
       else if (c === 'G') map.gates.push({x, y, flag: (def.gates || {})[x + ',' + y]});
       else if (c === 'Y') map.riddles.push({x, y, script: (def.riddles || {})[x + ',' + y]});
+      else if (OBSTACLES.includes(c)) map.obstacles.push({x, y, c, flag: fsFlag(id, x, y), seed: rnd() * 1000});
       if (c === ',' || (c === '.' && rnd() < (th.flowerDensity || .05))) {
         const n = c === ',' ? 4 : 2 + Math.floor(rnd() * 2), F = th.flowers;
         for (let k = 0; k < n; k++) map.flowers.push({x: x * T + 8 + rnd() * 32, y: y * T + 10 + rnd() * 30, c: F[c === ',' ? (y + k) % F.length : Math.floor(rnd() * F.length)], shell: th.shells && c === '.'});
@@ -66,6 +69,8 @@ function loadMap(id) {
       if ('kBtcpKl'.includes(c)) map.furn.push({x, y, c, seed: rnd() * 1000});
       if (c === 'w' || c === 'F' || c === 'Q') map.walls.push({x, y, c});
       if (c === '~') map.pools.push({x, y});
+      if (c === 'A') map.runes.push({x, y, i: map.runes.length});
+      if (c === 'E') map.heart = {x, y};
     }
   }
   for (const h of map.houses) {
@@ -87,9 +92,11 @@ export function tileWalkable(map, x, y) {
   const c = map.at(x, y);
   if (c === 'r') return !!(G.st && G.st.flags.path_clear);
   if (c === 'G') { const g = map.gates.find(k => k.x === x && k.y === y); return !!(g && G.st && G.st.flags[g.flag]); }
+  if (OBSTACLES.includes(c) && map.kind === 'outdoor') return !!(G.st && G.st.flags[fsFlag(map.id, x, y)]);
   return WALK[map.kind].includes(c);
 }
 export function resetPuzzles(map) { for (const b of map.boulders) Object.assign(b, {x: b.hx, y: b.hy, sx: b.hx, sy: b.hy, prog: 1}); }
+export const holeAt = (map, x, y) => map.holes.find(h => h.x === x && h.y === y);
 export function doorAt(map, x, y) { return map.houses.find(h => h.to && x === h.door && y === h.y + h.h - 1); }
 
 const radii = (at, x, y, pred, R) => {
@@ -183,7 +190,26 @@ function buildIndoor(map, g, r2) {
   g.fillStyle = '#1a1210'; g.fillRect(0, 0, W * T, H * T);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = at(x, y), X = x * T, Y = y * T;
-    if (floorish(c)) {
+    if (floorish(c) && def.stone) {
+      const F = def.floor;
+      g.fillStyle = F[(x * 3 + y * 5 + (x * y) % 3) % F.length]; g.fillRect(X, Y, T, T);
+      g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(X + 3, Y + 3, T - 8, 3);
+      g.fillStyle = 'rgba(8,8,20,.35)'; g.fillRect(X, Y + T - 2, T, 2); g.fillRect(X + T - 2, Y, 2, T);
+      if (r2() < .3) { g.strokeStyle = 'rgba(10,10,24,.3)'; g.lineWidth = 1; g.beginPath(); const cx = X + 8 + r2() * 30, cy = Y + 8 + r2() * 30; g.moveTo(cx, cy); g.lineTo(cx + 6, cy + 4); g.lineTo(cx + 9, cy + 11); g.stroke(); }
+      if (isFace(x, y - 1)) { const sh = g.createLinearGradient(0, Y, 0, Y + 16); sh.addColorStop(0, 'rgba(6,6,18,.5)'); sh.addColorStop(1, 'rgba(6,6,18,0)'); g.fillStyle = sh; g.fillRect(X, Y, T, 16); }
+    } else if (isFace(x, y) && def.stone) {
+      g.fillStyle = def.wall; g.fillRect(X, Y, T, T);
+      for (let r = 0; r < 4; r++) { const off = r % 2 ? 0 : T / 4; g.fillStyle = def.wallS; for (let b = -1; b < 3; b++) g.fillRect(X + off + b * T / 2 + 1, Y + 6 + r * 9, T / 2 - 2, 7); }
+      g.fillStyle = '#23253a'; g.fillRect(X, Y, T, 6);
+      g.fillStyle = '#2a2c44'; g.fillRect(X, Y + T - 10, T, 10);
+      g.fillStyle = '#c9a24a'; g.fillRect(X, Y + T - 10, T, 2);
+    } else if (def.stone && !floorish(c)) {
+      g.fillStyle = '#14131e'; g.fillRect(X, Y, T, T);
+      g.fillStyle = '#24233a';
+      if (!isDark(x + 1, y) && x + 1 < W) g.fillRect(X + T - 4, Y, 4, T);
+      if (!isDark(x - 1, y) && x > 0) g.fillRect(X, Y, 4, T);
+      if (!isDark(x, y - 1) && y > 0 && !isFace(x, y - 1)) g.fillRect(X, Y, T, 4);
+    } else if (floorish(c)) {
       for (let k = 0; k < 4; k++) {
         const py = Y + k * 12;
         g.fillStyle = (def.floor || ['#c8905c', '#c08654', '#cd9763', '#c48b57'])[Math.floor(r2() * 4)];
@@ -218,7 +244,12 @@ function buildIndoor(map, g, r2) {
     if (c === 'X') {
       const kind = def.pillar || 'stone';
       ell(g, X + T / 2 + 4, Y + T - 6, 20, 7, 'rgba(40,25,15,.3)');
-      if (kind === 'planter') {
+      if (kind === 'rune') {
+        g.fillStyle = '#23253a'; rr(g, X + 9, Y + T - 12, T - 18, 10, 3); g.fill();
+        g.fillStyle = '#34374f'; rr(g, X + 13, Y + 2, T - 26, T - 10, [8, 8, 2, 2]); g.fill();
+        g.fillStyle = '#41445f'; g.fillRect(X + 13, Y + 6, 5, T - 16);
+        g.strokeStyle = '#7fd3c3'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(X + T / 2, Y + 10); g.lineTo(X + T / 2, Y + 28); g.moveTo(X + T / 2 - 5, Y + 15); g.lineTo(X + T / 2 + 5, Y + 21); g.moveTo(X + T / 2 + 5, Y + 13); g.lineTo(X + T / 2 - 5, Y + 23); g.stroke();
+      } else if (kind === 'planter') {
         g.fillStyle = '#a8714a'; rr(g, X + 6, Y + 18, T - 12, T - 22, 5); g.fill(); g.fillStyle = '#c08a5a'; g.fillRect(X + 6, Y + 18, T - 12, 5);
         for (const [dx, dy, r, cc] of [[14, 16, 11, '#3d7a2d'], [30, 14, 12, '#4f9a3c'], [22, 8, 11, '#5aa743'], [30, 6, 5, '#86d065'], [14, 8, 4, '#f49ac1']]) circ(g, X + dx, Y + dy, r, cc);
       } else if (kind === 'coil') {

@@ -1,3 +1,4 @@
+import {shardCount, GROTTOS} from './field.js';
 // Stamps: little goals across the whole game. Each pays out shells the moment it is reached.
 const FINAL = ['pyrolion', 'leviahound', 'grovecrown', 'stormcrest', 'tempestra', 'colossite'];
 const DUNGEONS = ['grotto', 'ruins', 'burrow', 'magma', 'deep', 'crystal'];
@@ -24,7 +25,11 @@ export const ACH = [
   {id: 'angler', name: 'Angler', desc: 'Catch 5 creatures you fished up.', goal: 5, reward: 200, icon: '⚓', val: st => stat(st, 'fished')},
   {id: 'spender', name: 'Big Spender', desc: 'Spend 2000 shells in shops.', goal: 2000, reward: 250, icon: '$', val: st => stat(st, 'spent')},
   {id: 'tower', name: 'Tower Climber', desc: 'Win 10 battles in a row in the Lighthouse Challenge.', goal: 10, reward: 500, icon: '♜', val: st => st.towerBest || 0},
-  {id: 'walker', name: 'Trailblazer', desc: 'Walk 5000 steps.', goal: 5000, reward: 150, icon: '❧', val: st => st.walk || 0}
+  {id: 'walker', name: 'Trailblazer', desc: 'Walk 5000 steps.', goal: 5000, reward: 150, icon: '❧', val: st => st.walk || 0},
+  {id: 'teamwork', name: 'Team Effort', desc: 'Use a Gale, a Stone and an Ember field skill.', goal: 3, reward: 200, icon: '❖', val: st => ['gale', 'stone', 'ember'].filter(k => stat(st, 'field_' + k)).length},
+  {id: 'pathfinder', name: 'Pathfinder', desc: 'Clear 10 obstacles with field skills.', goal: 10, reward: 300, icon: '✶', val: st => stat(st, 'field')},
+  {id: 'grottos', name: 'Hidden Paths', desc: 'Discover all 3 secret grottos.', goal: GROTTOS.length, reward: 400, icon: '◎', val: st => GROTTOS.filter(id => st.flags['visit_' + id]).length},
+  {id: 'shards', name: 'Shard Seeker', desc: 'Find all 12 Lumen shards.', goal: 12, reward: 600, icon: '◆', val: st => shardCount(st)}
 ];
 
 export function achList(st, ctx) {
