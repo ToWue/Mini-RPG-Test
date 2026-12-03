@@ -5,7 +5,7 @@ import {OBSTACLES, fsFlag} from './field.js';
 
 const WALK = {outdoor: '.,=gbuo', indoor: '_Rmz'};
 // x = rock that always blocks (r is the rockslide Bram clears)
-const FLOORISH = '_RmkBtcpKlzX~AE';
+const FLOORISH = '_RmkBtcpKlzX~AEP';
 const TREE_PAL = [['#2c6f30', '#3f9140', '#66b84e'], ['#285f3d', '#36864b', '#5cb065'], ['#3a7a29', '#4f9634', '#80c24b']];
 const FLOWER = ['#fff6e0', '#f49ac1', '#ffd84a', '#b9a3f0'];
 // Area themes: ground, grass, paths, trees, water. `tree` picks the tree shape in draw.js.
@@ -39,7 +39,7 @@ function loadMap(id) {
   const map = {
     id, def, kind, W, H, m, at, name: def.name, houses: def.houses || [], warps: def.warps || [], signs: def.signs || {},
     trees: [], fences: [], grass: [], water: [], lanterns: [], rocks: [], furn: [], walls: [], signsPos: [], glowcaps: [], boulders: [], chests: [], gates: [], riddles: [], pools: [],
-    obstacles: [], runes: [], heart: null, shards: def.shards || [], holes: Object.entries(def.holes || {}).map(([k, h]) => { const [x, y] = k.split(',').map(Number); return {x, y, ...h}; }),
+    obstacles: [], runes: [], heart: null, board: null, shards: def.shards || [], holes: Object.entries(def.holes || {}).map(([k, h]) => { const [x, y] = k.split(',').map(Number); return {x, y, ...h}; }),
     blades: {}, rustle: {}, flowers: [], windows: [], static: null, staticS: 0
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -71,6 +71,7 @@ function loadMap(id) {
       if (c === '~') map.pools.push({x, y});
       if (c === 'A') map.runes.push({x, y, i: map.runes.length});
       if (c === 'E') map.heart = {x, y};
+      if (c === 'P') map.board = {x, y};
     }
   }
   for (const h of map.houses) {

@@ -7,6 +7,8 @@ import {xpToNext, gainXp} from './battle/engine.js';
 import {iconCanvas} from './shop.js';
 import {achList, drawStamp} from './achievements.js';
 import {FIELD, SKILL_ORDER, helperFor, shardCount, SHARD_BONUS, SHARD_TOTAL} from './field.js';
+import {TREASURES, piecesHave, mapDone, digFlag, DEX_GIFTS} from './treasure.js';
+import {makeCode, receiveCode} from './trade.js';
 import {Creator, playerPal} from './look.js';
 import {G} from './core.js';
 import {drawChar} from './draw.js';
@@ -238,6 +240,7 @@ function renderDetail(body) {
     r.append(bar, mk('b', '', mon && k === 'hp' ? `${mon.hp}/${stats.hp}` : String(stats[k]))); body.appendChild(r);
   }
   if (mon) body.appendChild(mk('small', 'hint2', `XP ${mon.xp} / ${xpToNext(mon.level)} to level ${mon.level + 1}`));
+  if (mon && mon.from) body.appendChild(mk('small', 'hint2', `Traded from ${mon.from}`));
   if (mon) {
     const hz = Math.min(5, Math.floor((mon.friend || 0) / 51)), fr = mk('div', 'drow');
     fr.append(mk('span', 'dlab', 'Friendship'), mk('span', 'hearts', '\u2665'.repeat(hz) + '\u2661'.repeat(5 - hz)));
@@ -267,6 +270,11 @@ function renderDetail(body) {
   if (h) { const tb = mk('button', 'setb small', 'Take back'); tb.addEventListener('click', () => { bag[mon.held] = (bag[mon.held] || 0) + 1; UI.toast(`Took the ${h.name}`); mon.held = null; Sound.sfx('select'); renderMenu(); }); actions.appendChild(tb); }
   if (d.idx > 0) { const lb = mk('button', 'setb small', 'Make lead'); lb.addEventListener('click', () => { st.team.unshift(st.team.splice(d.idx, 1)[0]); d.idx = 0; UI.toast(mon.name + ' now leads'); Sound.sfx('select'); renderMenu(); }); actions.appendChild(lb); }
   if (actions.children.length) body.appendChild(actions);
+  body.appendChild(mk('p', 'sub2', 'Trade code'));
+  body.appendChild(mk('p', 'hint2', 'Send a friend a twin of this creature. Yours stays with you.'));
+  { const tr = mk('div', 'coderow'), ta = mk('textarea'); ta.rows = 2; ta.readOnly = true; ta.spellcheck = false; ta.placeholder = 'Your trade code appears here';
+    const mb = mk('button', 'setb small', 'Make code'); mb.addEventListener('click', () => { const code = makeCode(mon, st); ta.value = code; ta.select(); Sound.sfx('select'); try { navigator.clipboard.writeText(code).then(() => UI.toast('Trade code copied'), () => UI.toast('Copy the selected code')); } catch (e) { UI.toast('Copy the selected code'); } });
+    tr.appendChild(mb); body.append(ta, tr); }
   if (owned.length) {
     body.appendChild(mk('small', 'hint2', h ? 'Swap for:' : 'Give it:'));
     for (const k of owned) {
@@ -372,6 +380,21 @@ function renderMenu() {
       p('Side quests', 'sub2');
       for (const [q, st2] of qs) { const r = mk('div', 'quest' + (st2 === 'Done' ? ' done' : '')); r.append(mk('b', '', q), mk('small', '', st2)); body.appendChild(r); }
     }
+    if (f.has_starter) {
+      const wc = wildIds().filter(k => (M.st.caught || {})[k]).length, nx = DEX_GIFTS.find(g => wc < g.n), ready = DEX_GIFTS.filter(g => wc >= g.n && !f['dex_' + g.n]).length;
+      const r = mk('div', 'quest ' + (ready ? 'ready' : nx ? 'locked' : 'done'));
+      r.append(mk('b', '', 'Henrik\u2019s log prizes'), mk('small', '', ready ? 'A prize is waiting at Henrik\u2019s!' : nx ? `${wc} kinds caught \u00b7 next prize at ${nx.n}` : 'All prizes collected'));
+      if (!qs.length) p('Side quests', 'sub2');
+      body.appendChild(r);
+    }
+    const trs = TREASURES.filter(tr => piecesHave(k => !!f[k], tr) > 0);
+    if (trs.length) {
+      p('Treasure maps', 'sub2');
+      for (const tr of trs) {
+        const have = piecesHave(k => !!f[k], tr), done = mapDone(k => !!f[k], tr), dug = !!f[digFlag(tr)], r = mk('div', 'quest ' + (dug ? 'done' : done ? 'ready' : 'locked'));
+        r.append(mk('b', '', tr.name), mk('small', '', dug ? 'Dug up!' : done ? tr.hint : `${have} of ${tr.pieces.length} halves found`)); body.appendChild(r);
+      }
+    }
     p('Field skills', 'sub2');
     for (const c of SKILL_ORDER) {
       const fs = FIELD[c], m = helperFor(M.st, fs.type), r = mk('div', 'quest ' + (m ? 'ready' : 'locked'));
@@ -420,6 +443,17 @@ function renderMenu() {
     });
     if (team.length) p('Tap a creature for its page: stats, moves, held item, or to make it lead.', 'hint2');
     if ((M.st.box || []).length) p(`Storage box at Henrik's: ${M.st.box.length}`, 'hint2');
+    p('Receive a trade code', 'sub2');
+    p('Paste a code from a friend to welcome their creature\u2019s twin. Open one of your creatures to make your own code.', 'hint2');
+    { const ta = mk('textarea'); ta.rows = 2; ta.spellcheck = false; ta.placeholder = 'Paste a trade code here';
+      const rb = mk('button', 'setb small', 'Receive'), row = mk('div', 'coderow');
+      rb.addEventListener('click', () => {
+        const r = receiveCode(M.st, ta.value);
+        if (!r.ok) { Sound.sfx('back'); UI.toast(r.msg, 3600); return; }
+        Sound.sfx('levelup'); UI.toast(r.toTeam ? `${r.mon.name} joined your team!` : `${r.mon.name} went to the storage box at Henrik's.`, 3600);
+        if (M.onSave) M.onSave(); renderMenu();
+      });
+      row.appendChild(rb); body.append(ta, row); }
   }
   else if (MENU[M.sel] === 'Bag') {
     p('Bag', 'mh');
@@ -460,7 +494,7 @@ function renderMenu() {
       b.append(l, v); b.addEventListener('click', () => { Sound.set(key, !Sound.settings[key]); Sound.unlock(); Sound.sfx('select'); renderMenu(); });
       body.appendChild(b);
     };
-    tog('Music', 'music', 'On', 'Off'); tog('Sound effects', 'sfx', 'On', 'Off'); tog('Text speed', 'fastText', 'Fast', 'Normal'); tog('Mini map', 'minimap', 'On', 'Off'); tog('First-time tips', 'tips', 'On', 'Off'); tog('Quest guide', 'guide', 'On', 'Off');
+    tog('Music', 'music', 'On', 'Off'); tog('Sound effects', 'sfx', 'On', 'Off'); tog('Text speed', 'fastText', 'Fast', 'Normal'); tog('Mini map', 'minimap', 'On', 'Off'); tog('First-time tips', 'tips', 'On', 'Off'); tog('Quest guide', 'guide', 'On', 'Off'); tog('Speedrun timer', 'timer', 'On', 'Off');
     { const lb = mk('button', 'setb', null); lb.append(mk('span', '', 'Your look'), mk('b', '', 'Change')); lb.addEventListener('click', async () => { Sound.sfx('select'); el.menu.classList.remove('on'); const nl = await Creator.show(M.st.look, Sound, 'Change your look'); M.st.look = nl; el.menu.classList.add('on'); renderMenu(); }); body.appendChild(lb); }
     { const lb = mk('button', 'setb', null); lb.append(mk('span', '', 'Language'), mk('b', '', lang() === 'de' ? 'Deutsch' : 'English')); lb.addEventListener('click', () => { setLang(lang() === 'de' ? 'en' : 'de'); Sound.sfx('select'); renderMenu(); }); body.appendChild(lb); }
     { const cur = DIFFS.includes(M.st.diff) ? M.st.diff : 'normal', db = mk('button', 'setb', null); db.append(mk('span', '', 'Difficulty'), mk('b', '', DIFF_NAME[cur])); db.addEventListener('click', () => { M.st.diff = DIFFS[(DIFFS.indexOf(cur) + 1) % 3]; Sound.sfx('select'); UI.toast(DIFF_INFO[M.st.diff], 3200); renderMenu(); }); body.appendChild(db); }

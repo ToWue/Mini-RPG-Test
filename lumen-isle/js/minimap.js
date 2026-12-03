@@ -13,7 +13,7 @@ const PX = 8; // resolution of the cached tile image, per tile
 let base = {key: '', img: null}, last = 0, state = null, view = 'area';
 // Island overview: where each outdoor area sits (column, row). Indoor maps belong to the area around them.
 const ISLAND = {ridge: [0, 0], meadow: [0, 1], grove: [1, 1], hollow: [2, 1], village: [0, 2], route: [1, 2], cliffs: [2, 2], shore: [0, 3], marsh: [1, 3]};
-export const PARENT = {runehall: 'village', petalhollow: 'meadow', tidehollow: 'shore', frosthollow: 'ridge', home: 'village', nicohouse: 'village', lighthouse: 'cliffs', greenhouse: 'meadow', tidepool: 'shore', sparkworks: 'marsh', forge: 'hollow', grotto: 'shore', ruins: 'ridge', burrow: 'marsh', magma: 'hollow', sanctum: 'ridge', deep: 'village', crystal: 'village'};
+export const PARENT = {runehall: 'village', garden: 'village', petalhollow: 'meadow', tidehollow: 'shore', frosthollow: 'ridge', home: 'village', nicohouse: 'village', lighthouse: 'cliffs', greenhouse: 'meadow', tidepool: 'shore', sparkworks: 'marsh', forge: 'hollow', grotto: 'shore', ruins: 'ridge', burrow: 'marsh', magma: 'hollow', sanctum: 'ridge', deep: 'village', crystal: 'village'};
 const THEME_COL = {meadow: '#9ad66e', beach: '#f0dca8', marsh: '#7f9e5e', ash: '#9a877a', alpine: '#e4edf1'};
 const levels = id => { const e = MAPS[id].encounters; if (!e) return 'No wild creatures'; return 'Lv ' + Math.min(...e.map(x => x[1])) + '\u2013' + Math.max(...e.map(x => x[2])); };
 
@@ -108,6 +108,11 @@ function paint(cv, s, st, big, t) {
     const cx = (i.x + .5) * s, cy = (i.y + .5) * s, z = Math.max(2.6, s * .4) * (1 + .15 * Math.sin(t * 5 + i.x));
     g.fillStyle = '#ffd84a'; g.strokeStyle = '#2b2a24'; g.lineWidth = 1;
     g.beginPath(); g.moveTo(cx, cy - z); g.lineTo(cx + z, cy); g.lineTo(cx, cy + z); g.lineTo(cx - z, cy); g.closePath(); g.fill(); g.stroke();
+  }
+  for (const m of st.marks || []) {
+    const cx = (m.x + .5) * s, cy = (m.y + .5) * s, z = Math.max(3.5, s * .6);
+    if (m.k === 'x') { g.strokeStyle = '#2b2a24'; g.lineWidth = Math.max(3, s * .35); g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - z, cy - z); g.lineTo(cx + z, cy + z); g.moveTo(cx + z, cy - z); g.lineTo(cx - z, cy + z); g.stroke(); g.strokeStyle = '#e2402e'; g.lineWidth = Math.max(1.8, s * .2); g.stroke(); }
+    else { const R2 = z * (1 + .25 * Math.sin(t * 6)); g.fillStyle = 'rgba(255,226,150,.45)'; g.beginPath(); g.arc(cx, cy, R2 * 1.5, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff4c8'; g.beginPath(); g.arc(cx, cy, R2 * .6, 0, Math.PI * 2); g.fill(); }
   }
   for (const n of st.npcs) {
     if (n.script === 'wren' || n.script === 'pim') { const R2 = Math.max(4, s * .7); g.fillStyle = '#ffd84a'; g.strokeStyle = '#2b2a24'; g.lineWidth = Math.max(1, s * .15); g.beginPath(); g.rect((n.x + .5) * s - R2, (n.y + .5) * s - R2, R2 * 2, R2 * 2); g.fill(); g.stroke(); g.fillStyle = '#2b2a24'; g.font = `900 ${Math.round(R2 * 1.5)}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', (n.x + .5) * s, (n.y + .55) * s); continue; }

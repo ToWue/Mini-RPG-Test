@@ -568,6 +568,52 @@ export function drawShard(s, t) {
   if (tw > .5) { const a = (tw - .5) / .5, sx = cx + 9, sy = y - 13; ell(ctx, sx, sy, 6 * a, 1.2, `rgba(255,255,255,${a})`); ell(ctx, sx, sy, 1.2, 6 * a, `rgba(255,255,255,${a})`); }
 }
 
+// ---------- treasure maps, record board, ghost ship ----------
+export function drawMapPiece(p, t) {
+  const ctx = C(), cx = p.x * T + T / 2, by = p.y * T + T - 10, b = Math.sin(t * 2.2 + p.x) * 1.5;
+  ell(ctx, cx + 2, by + 2, 13, 4, 'rgba(30,25,15,.3)');
+  ctx.save(); ctx.translate(cx, by - 8 + b); ctx.rotate(-.18);
+  ctx.fillStyle = '#e8d4a0'; rr(ctx, -13, -6, 26, 12, 3); ctx.fill();
+  ctx.fillStyle = '#d4bc84'; ctx.beginPath(); ctx.ellipse(-13, 0, 3.5, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(13, 0, 3.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c23a2e'; ctx.fillRect(-2, -6, 4, 12);
+  ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-9, -2); ctx.lineTo(-5, 1); ctx.moveTo(5, -2); ctx.lineTo(9, 2); ctx.stroke();
+  ctx.restore();
+  const tw = Math.max(0, Math.sin(t * 2.6 + p.y)); if (tw > .6) { const a = (tw - .6) / .4; ell(ctx, cx + 11, by - 18, 5 * a, 1, `rgba(255,250,220,${a})`); ell(ctx, cx + 11, by - 18, 1, 5 * a, `rgba(255,250,220,${a})`); }
+}
+export function drawDigX(d, t) {
+  const ctx = C(), cx = d.x * T + T / 2, cy = d.y * T + T / 2 + 4, p = .5 + .5 * Math.sin(t * 3);
+  ell(ctx, cx, cy, 16, 8, 'rgba(90,60,30,.25)');
+  ctx.strokeStyle = `rgba(200,40,30,${.75 + .25 * p})`; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - 10, cy - 7); ctx.lineTo(cx + 10, cy + 7); ctx.moveTo(cx + 10, cy - 7); ctx.lineTo(cx - 10, cy + 7); ctx.stroke();
+  for (let k = 0; k < 3; k++) circ(ctx, cx - 14 + k * 14, cy + 9 - (k % 2) * 16, 2, 'rgba(120,90,50,.6)');
+}
+export function drawRecordBoard(b, t) {
+  const ctx = C(), cx = b.x * T + T / 2, by = b.y * T + T - 4;
+  ell(ctx, cx + 3, by, 22, 6, 'rgba(6,6,18,.45)');
+  ctx.fillStyle = '#5a3d27'; ctx.fillRect(cx - 16, by - 20, 4, 20); ctx.fillRect(cx + 12, by - 20, 4, 20);
+  ctx.fillStyle = '#c9a24a'; rr(ctx, cx - 21, by - 62, 42, 44, 5); ctx.fill();
+  ctx.fillStyle = '#23253a'; rr(ctx, cx - 17, by - 58, 34, 36, 3); ctx.fill();
+  ctx.fillStyle = '#ffe48a'; ctx.font = '900 9px Nunito, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⏱', cx, by - 47);
+  for (let k = 0; k < 3; k++) { ctx.fillStyle = k ? 'rgba(232,228,220,.55)' : '#ffe48a'; ctx.fillRect(cx - 12, by - 41 + k * 6, 24 - k * 5, 2.2); }
+  ctx.textAlign = 'left';
+  const tw = Math.max(0, Math.sin(t * 2 + 1.3)); if (tw > .6) { const a = (tw - .6) / .4; ell(ctx, cx + 18, by - 62, 6 * a, 1.2, `rgba(255,250,220,${a})`); ell(ctx, cx + 18, by - 62, 1.2, 6 * a, `rgba(255,250,220,${a})`); }
+}
+// The Lantern Wraith: a see-through ghost ship anchored off Saltspray Shore at night.
+export function drawGhostShip(t, a) {
+  const ctx = C(), x = 27 * T, y = 14.2 * T + Math.sin(t * .9) * 4, rock = Math.sin(t * .7) * .04;
+  ctx.save(); ctx.globalAlpha = .82 * a; ctx.translate(x, y); ctx.rotate(rock);
+  ctx.fillStyle = 'rgba(127,227,216,.12)'; ctx.beginPath(); ctx.ellipse(0, 6, 110, 18, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3f6e78'; ctx.beginPath(); ctx.moveTo(-92, -14); ctx.lineTo(96, -20); ctx.lineTo(78, 8); ctx.lineTo(-74, 8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#6fa3a8'; ctx.fillRect(-88, -18, 182, 6);
+  for (let i = 0; i < 6; i++) circ(ctx, -60 + i * 26, -5, 4, `rgba(180,255,240,${.55 + .35 * Math.sin(t * 3 + i)})`);
+  ctx.strokeStyle = '#4a7a80'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-30, -18); ctx.lineTo(-30, -130); ctx.moveTo(34, -20); ctx.lineTo(34, -112); ctx.stroke();
+  const sail = (mx, top, h, w) => { ctx.fillStyle = 'rgba(214,250,245,.62)'; ctx.beginPath(); ctx.moveTo(mx - w, top); ctx.quadraticCurveTo(mx + Math.sin(t * 1.3) * 6, top + h * .5, mx - w + 4, top + h); ctx.lineTo(mx + w - 6, top + h - 4); ctx.lineTo(mx + w - 10, top + h * .6); ctx.lineTo(mx + w - 3, top + h * .45); ctx.quadraticCurveTo(mx + w + Math.sin(t * 1.3) * 6, top + h * .2, mx + w, top); ctx.closePath(); ctx.fill(); };
+  sail(-30, -122, 58, 34); sail(34, -104, 50, 28);
+  ctx.fillStyle = '#7fe3d8'; ctx.beginPath(); ctx.moveTo(-30, -136); ctx.lineTo(-4, -130); ctx.lineTo(-30, -124); ctx.closePath(); ctx.fill();
+  circ(ctx, 96, -26, 5, `rgba(255,240,180,${.7 + .3 * Math.sin(t * 4)})`);
+  ctx.restore();
+}
+
 // ---------- Rune Hall ----------
 // Trophies: gold when won, a dark silhouette under a glass dome when not.
 const GOLD = {d: '#a8740e', m: '#e0aa22', l: '#ffe07a', w: '#fff6cc'}, DIM = {d: '#1c1d2e', m: '#2a2c42', l: '#35384f', w: '#40435e'};

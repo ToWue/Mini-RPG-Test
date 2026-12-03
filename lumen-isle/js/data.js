@@ -69,6 +69,8 @@ export const PALS = {
   nico: {cap: '#7b5cc4', capD: '#5d4399', pom: '#ffd84a', scarf: '#46b37a', body: '#f0ede2', bodyL: '#ffffff', hair: '#5a3b2a'},
   mum: {hat: false, hair: '#7a4526', scarf: '#f4d35e', body: '#d9707a', bodyL: '#ec9aa2'},
   henrik: {cap: '#8a603a', capD: '#6e4a2c', pom: '#8a603a', scarf: '#3c6fb8', body: '#6b8f6a', bodyL: '#86a985', hair: '#3b2a22'},
+  hazel: {cap: '#5aa743', capD: '#3f7a30', pom: '#ffd84a', scarf: '#e2683c', body: '#c98a4a', bodyL: '#e0a868', hair: '#7a3a22'},
+  captain: {cap: '#2c3e50', capD: '#1e2b38', pom: '#7fe3d8', scarf: '#7fe3d8', body: '#3a5a6a', bodyL: '#5a7a8a', hair: '#cfe8e8'},
   odo: {cap: '#3a4a8a', capD: '#2a3668', pom: '#ffd84a', scarf: '#d9a514', body: '#4a4e7a', bodyL: '#6a6ea0', hair: '#e8e4dc'},
   ove: {cap: '#e2b33c', capD: '#b8902a', pom: '#e2b33c', scarf: '#3c6fb8', body: '#f2c94c', bodyL: '#ffe08a', hair: '#c9c4b8'},
   lina: {hat: false, hair: '#d9843f', scarf: '#7fd3c3', body: '#f49ac1', bodyL: '#ffc2dc'},
@@ -147,9 +149,9 @@ export const MAPS = {
       'T....~~~~~~~.=..T..gggggg..T',
       'T....~~~~~~~.=.....gggggg..T',
       'T.....~~~~~..=.............T',
-      'TT.v....~~...=....T.....TTTT',
-      'TTT.TT..TTT.S=TT..TTTTTTTTTT',
-      'TTTTTTTTTTTTT=TTTTTTTTTTTTTT'
+      'TT.v....~~...=...=T.....TTTT',
+      'TTT.TT..TTT.S=TTS=TTTTTTTTTT',
+      'TTTTTTTTTTTTT=TTT=TTTTTTTTTT'
     ],
     riddles: {'22,2': 'riddle_v'},
     gates: {'23,2': 'riddle_v'},
@@ -159,8 +161,8 @@ export const MAPS = {
       {x: 3, y: 2, w: 4, h: 3, door: 5, to: 'home', roof: '#d9643f', roofD: '#a9452a', roofL: '#ec8a5e'},
       {x: 16, y: 3, w: 4, h: 3, door: 18, to: 'nicohouse', roof: '#3d8f9e', roofD: '#2a6874', roofL: '#5fb3c0'}
     ],
-    warps: [{x: 0, y: 9, to: 'runehall', tx: 7, ty: 11, face: 'up'}, {x: 27, y: 9, to: 'route', tx: 1, ty: 8, face: 'right'}, {x: 13, y: 0, to: 'meadow', tx: 19, ty: 16, face: 'up'}, {x: 13, y: 19, to: 'shore', tx: 19, ty: 1, face: 'down'}],
-    signs: {'26,11': ['beat_sol', 'The Old Well. Its lid is off and a rope ladder hangs inside. Walk into the well from any side to climb down!', 'The Old Well. Nobody remembers who sealed it, or why.'], '7,8': 'Driftwood Village. Follow the roads: Rune Hall west, Mossy Route east, Sunpetal Meadow north, Saltspray Shore south.', '12,1': 'North: Sunpetal Meadow, a field of flowers.', '24,8': 'East: Mossy Route, towards the lighthouse.', '12,18': 'South: Saltspray Shore and the sea.'},
+    warps: [{x: 0, y: 9, to: 'runehall', tx: 7, ty: 11, face: 'up'}, {x: 17, y: 19, to: 'garden', tx: 13, ty: 1, face: 'down'}, {x: 27, y: 9, to: 'route', tx: 1, ty: 8, face: 'right'}, {x: 13, y: 0, to: 'meadow', tx: 19, ty: 16, face: 'up'}, {x: 13, y: 19, to: 'shore', tx: 19, ty: 1, face: 'down'}],
+    signs: {'26,11': ['beat_sol', 'The Old Well. Its lid is off and a rope ladder hangs inside. Walk into the well from any side to climb down!', 'The Old Well. Nobody remembers who sealed it, or why.'], '16,18': 'South: the Monster Garden. Every creature you befriend comes to play there!', '7,8': 'Driftwood Village. Follow the roads: Rune Hall west, Mossy Route east, Sunpetal Meadow north, Saltspray Shore south.', '12,1': 'North: Sunpetal Meadow, a field of flowers.', '24,8': 'East: Mossy Route, towards the lighthouse.', '12,18': 'South: Saltspray Shore and the sea.'},
     npcs: [
       {id: 'nico', x: 11, y: 11, pal: 'nico', name: 'Nico', script: 'nico_village', hide: 'nico_route'},
       {id: 'ove', x: 12, y: 14, face: 'left', fixed: true, rod: true, pal: 'ove', name: 'Ove', script: 'ove'},
@@ -294,6 +296,7 @@ export const MAPS = {
     signs: {'7,7': 'Tidepool Arena. Captain Maris, Tide type. Win the Tide Badge here!', '29,6': 'Sunken Grotto. A glowing rift into the sea cliffs, full of riddles. Bring a light!', '18,1': 'North: Driftwood Village.', '11,5': 'Saltspray Shore. Watch out for pinching Crabbits in the dune grass!'},
     texts: {'~': 'Waves roll in, cold and salty. A tiny crab scuttles away.'},
     npcs: [
+      {id: 'captain', x: 21, y: 13, face: 'down', fixed: true, ghost: true, pal: 'captain', name: 'Captain Barnaby', script: 'captain', show: 'night'},
       {id: 'pim_shore', x: 17, y: 3, face: 'down', pal: 'pim', name: 'Pim the Peddler', script: 'pim'},
       {id: 'jo', x: 8, y: 10, face: 'up', pal: 'jo', name: 'Fisher Jo', script: 'jo'},
       {id: 'mira', x: 21, y: 9, wander: 1, pal: 'mira', name: 'Mira', script: 'mira'}
@@ -964,12 +967,40 @@ export const MAPS = {
       '#_____RRR_____#',
       '#X____RRR____X#',
       '#__A__RRR__A__#',
-      '#_____RRR_____#',
+      '#___P_RRR_____#',
       '#######m#######'
     ],
     entry: {x: 7, y: 11, face: 'up'},
     exit: {map: 'village', x: 1, y: 9, face: 'right'},
     npcs: [{id: 'odo', x: 9, y: 11, face: 'left', fixed: true, pal: 'odo', name: 'Archivist Odo', script: 'odo'}]
+  },
+
+  // ---------- Monster Garden: one of every creature you have caught plays here ----------
+  garden: {
+    name: 'Monster Garden', kind: 'outdoor', music: 'meadow', seed: 271, garden: true,
+    rows: [
+      'TTTTTTTTTTTTT=TTTTTTTTTTTT',
+      'TT,,,......L.=.L......,,TT',
+      'T,,,.........=..........,T',
+      'T,....,,,....=....,,,,...T',
+      'T....,,,,,...=...,,,,,,..T',
+      'T.....,,,....=....,,,,...T',
+      'T..T.........=.........T.T',
+      'T.....=============......T',
+      'T.....=...........=...,,.T',
+      'T.~~~~=...,,,,,...=..,,,.T',
+      'T~~~~~~...,,,,,...=...,..T',
+      'T~~~~~~~..,,,,,...=......T',
+      'T.~~~~~~...........==....T',
+      'T..~~~~...L.....L....TT..T',
+      'TT.................TT....T',
+      'TTTTTTTTTTTTTTTTTTTTTTTTTT'
+    ],
+    warps: [{x: 13, y: 0, to: 'village', tx: 17, ty: 18, face: 'up'}],
+    signs: {},
+    texts: {'~': 'A clear garden pond. Something splashes happily under the lily pads.', ',': 'Flowers of every colour. The creatures love napping here.'},
+    npcs: [{id: 'hazel', x: 15, y: 3, face: 'down', fixed: true, pal: 'hazel', name: 'Gardener Hazel', script: 'hazel'}],
+    items: []
   },
 
   lighthouse: {
@@ -1007,6 +1038,7 @@ export const TRAINERS = {
   nico_final: {name: 'Nico', kind: 'boss', team: [['voltwing', 23], ['ashraven', 23, 'swift_shell'], ['$rival+', 25, 'honey_berry']], bag: {berry: 1}, reward: 1200},
   poppy: {name: 'Poppy', team: [['petalpuff', 5], ['breezel', 5]], reward: 140},
   jo: {name: 'Fisher Jo', team: [['gullet', 5], ['crabbit', 6]], reward: 150},
+  ghost: {name: 'Captain Barnaby', kind: 'boss', scale: 1, glow: true, team: [['lanterneel', 10], ['mimichest', 10], ['sonarwing', 11]], bag: {berry: 1}, reward: 600},
   wade: {name: 'Wade', team: [['shellby', 8], ['croakle', 9], ['fungloom', 9]], reward: 220},
   ruby: {name: 'Ruby', team: [['magmite', 11], ['pebblit', 12], ['cindercrow', 12]], reward: 260},
   sol: {name: 'Sol', kind: 'boss', team: [['voltram', 24, 'storm_charm'], ['crystallo', 24], ['zephyrin', 25, 'feather_charm'], ['bouldron', 26, 'honey_berry']], bag: {berry: 2}, reward: 2000},
@@ -1046,7 +1078,10 @@ export const TIPS = {
   dungeon: 'Riddle stones open the crystal gates. The mini map only shows the parts of a dungeon you have explored.',
   field: 'Brambles, cracked rocks and webbed dark passages hide secrets. A Gale, Stone or Ember creature on your team can clear them: face one and press A.',
   shard: 'Lumen shards are hidden all over the island. Every four fuse into a lasting bonus. Your Journal shows your shards and field skills.',
-  hall: 'The Rune Hall shows your greatest deeds as trophies. Walk up to a pedestal and press A to read it.'
+  hall: 'The Rune Hall shows your greatest deeds as trophies. Walk up to a pedestal and press A to read it.',
+  garden: 'Every kind of creature you catch moves into the Monster Garden. Walk up to one and press A to play.',
+  treasure: 'You found half of a treasure map! Find the other half and an X shows where the treasure is buried. A Stone creature can dig it up.',
+  night: 'Night events: a glowing creature roams somewhere on the island each night, and a ghost ship anchors at Saltspray Shore. They vanish at dawn!'
 };
 
 // Lighthouse Challenge: endless trainers after the story. Teams come from this pool and grow with your streak.
@@ -1062,6 +1097,31 @@ export const TOWER = {
 // {rest:true} heals the team with a nap   {heal:true} heals with a sparkle   {starter:'id'}   {battle:'trainerId'} (script stops if you lose)
 // {give:'shells', n} adds money   {shop:true} opens Wren's stall   {box:true} storage box   {ending:true} relights the lamp and rolls credits
 export const SCRIPTS = {
+  hazel: [
+    {if: '!met_hazel', then: [
+      'Welcome to the Monster Garden! I look after it.',
+      'Whenever you befriend a new kind of creature, one of its cousins moves in here. Your team stays with you, of course.',
+      'Walk up to any of them and press A. They love visitors!',
+      {set: 'met_hazel'}
+    ], else: ['At night they all curl up and sleep. It is the sweetest sight on the island.']},
+    '{gardencount} kinds of creatures live in the garden right now.'
+  ],
+  captain: [
+    {if: '!has_starter', then: ['Boo! Hah, did I scare ye? Come back when ye have a partner creature, little one.'], else: [
+      {if: 'ghost_tonight', then: ['My crew needs to rest their bones. Come back another night, landlubber!'], else: [
+        {if: '!beat_ghost', then: [
+          'Yo ho... When the moon rises, the Lantern Wraith drops anchor here once more.',
+          'I am Captain Barnaby. A hundred years I have sailed these waters, and my crew still loves a good battle!'
+        ], else: ['Back again? My crew has been waiting all night for a rematch!']},
+        {choice: 'Battle the ghost crew?', options: [
+          {t: 'Yes', do: [{battle: 'ghost'}, {set: 'ghost_tonight'}, {if: '!beat_ghost', then: [
+            {set: 'beat_ghost'}, 'Har har! Ye fight like a true sea dog. Take this from my treasure hold!', {give: 'star_orb', n: 2}
+          ], else: ['Well fought! The Lantern Wraith will be back tomorrow night.']}]},
+          {t: 'No', do: ['Then off with ye, before the tide turns!']}
+        ]}
+      ]}
+    ]}
+  ],
   odo: [
     {if: '!met_odo', then: [
       'Welcome to the Rune Hall, {name}! Only the greatest deeds on Lumen Isle earn a trophy in here.',
@@ -1129,6 +1189,7 @@ export const SCRIPTS = {
     ], else: [
       {if: 'nico_route', then: ['Heading to Mossy Route, are you? Bring Nico back by dinner.'],
         else: ['When I was young the lighthouse never went dark. Keeper Marla must be worried sick.']},
+      {dexgifts: true},
       {if: 'caught_all', then: [{if: '!log_reward', then: [
         "You've befriended every kind of wild creature on Lumen Isle! I haven't seen that in thirty years.",
         'Take this. My old Glow Charm. Rare glowing creatures seem to find whoever wears it.',
