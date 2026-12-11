@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen Isle – Trailer</title>
+<meta name="description" content="Watch the cinematic trailer for Lumen Isle, a cozy creature adventure you can play free in your browser.">
+<meta name="theme-color" content="#0c0a10">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="Lumen Isle">
+<meta property="og:title" content="Lumen Isle – Trailer">
+<meta property="og:description" content="Watch the cinematic trailer for Lumen Isle, a cozy creature adventure you can play free in your browser.">
+<meta property="og:url" content="https://towue.github.io/Mini-RPG-Test/lumen-isle/trailer/">
+<meta property="og:image" content="https://towue.github.io/Mini-RPG-Test/lumen-isle/media/preview.jpg">
+<meta property="og:image:secure_url" content="https://towue.github.io/Mini-RPG-Test/lumen-isle/media/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Lumen Isle title over the glowing lighthouse at night">
+<meta property="og:video" content="https://towue.github.io/Mini-RPG-Test/lumen-isle/media/trailer.mp4">
+<meta property="og:video:secure_url" content="https://towue.github.io/Mini-RPG-Test/lumen-isle/media/trailer.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1280">
+<meta property="og:video:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lumen Isle – Trailer">
+<meta name="twitter:description" content="Watch the cinematic trailer for Lumen Isle, a cozy creature adventure you can play free in your browser.">
+<meta name="twitter:image" content="https://towue.github.io/Mini-RPG-Test/lumen-isle/media/preview.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet, cinematic launch page; the trailer speaks first.
+   IDEA: a cinema screen on a night shore, lit by the lighthouse.
+   PICTURE: the trailer itself, large, in a thin gold frame with a soft beam behind it.
+   COLOUR and TYPE: deep night blue-black, warm gold accent, cream text; Cinzel titles, Lora body.
+   LAYOUT: title, screen, one line of words and one button, centred in one column. */
+:root{color-scheme:dark;--bg:#0c0a10;--ink:#f3ebdc;--soft:#b9ae9b;--gold:#e7b84a;--gold2:#ffe9a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lora,Georgia,serif;overflow-x:clip;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{position:relative;overflow:hidden;padding:clamp(28px,5vw,64px) max(4vw,14px) clamp(36px,6vw,80px);display:flex;flex-direction:column;align-items:center;isolation:isolate}
+.stage::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(60% 45% at 50% 38%,rgba(231,184,74,.16),transparent 70%),
+  radial-gradient(90% 60% at 50% 110%,rgba(40,70,140,.35),transparent 70%)}
+.beam{position:absolute;z-index:-1;top:-10%;left:50%;width:140vmax;height:46vmin;transform-origin:0 50%;
+  background:linear-gradient(90deg,rgba(255,233,168,.13),rgba(255,233,168,0) 70%);clip-path:polygon(0 50%,100% 0,100% 100%);
+  animation:sweep 9s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:rotate(12deg)}to{transform:rotate(168deg)}}
+h1{margin:0;font:800 clamp(38px,7vw,76px)/1.05 Cinzel,serif;letter-spacing:.06em;text-align:center;
+  background:linear-gradient(180deg,#fffbe8 0%,#f2c75a 55%,#b37818 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(231,184,74,.35))}
+.rule{display:flex;align-items:center;gap:12px;width:min(440px,70vw);margin:14px 0 6px}
+.rule i{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}.rule i+b+i{background:linear-gradient(90deg,var(--gold),transparent)}
+.rule b{width:9px;height:9px;transform:rotate(45deg);background:var(--gold)}
+.tag{margin:0 0 clamp(20px,3vw,32px);font-style:italic;color:var(--ink);font-size:clamp(17px,2.2vw,21px);text-align:center}
+.screen{width:min(1120px,100%);border-radius:10px;padding:3px;background:linear-gradient(135deg,rgba(255,233,168,.6),rgba(179,120,24,.25) 40%,rgba(255,233,168,.45));
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 60px -10px rgba(231,184,74,.25)}
+.screen video{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:#000}
+</style>
+<section class="stage">
+  <div class="beam" aria-hidden="true"></div>
+  <h1>Lumen Isle</h1>
+  <div class="rule" aria-hidden="true"><i></i><b></b><i></i></div>
+  <p class="tag">Bring back the light.</p>
+  <div class="screen">
+    <video id="v" src="../media/trailer.mp4" poster="../media/preview.jpg" controls playsinline preload="metadata"></video>
+  </div>
+</section>
+<style>
+.about{display:flex;flex-direction:column;align-items:center;gap:22px;padding:0 max(5vw,16px) clamp(48px,7vw,90px);text-align:center}
+.about p{margin:0;max-width:62ch;color:var(--soft)}
+.play{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:12px 30px;border-radius:999px;text-decoration:none;
+  font:800 17px/1 Cinzel,serif;letter-spacing:.08em;color:#2a1c06;background:linear-gradient(180deg,var(--gold2),var(--gold));
+  box-shadow:0 8px 30px -8px rgba(231,184,74,.6);transition:transform .15s,box-shadow .15s}
+.play:hover{transform:translateY(-2px);box-shadow:0 12px 36px -8px rgba(231,184,74,.75)}
+.play:focus-visible{outline:3px solid var(--gold2);outline-offset:4px}
+.play svg{width:16px;height:16px}
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:14px;color:var(--soft);padding:0;margin:0;list-style:none}
+.facts li{white-space:nowrap}.facts li::before{content:"";display:inline-block;width:6px;height:6px;margin:0 8px 2px 0;transform:rotate(45deg);background:var(--gold)}
+.url{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+</style>
+<section class="about">
+  <p>A cozy creature adventure in your browser. Explore the island, befriend over 40 creatures, uncover its secrets and bring back the light.</p>
+  <a class="play" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Play the game</a>
+  <ul class="facts"><li>Free to play</li><li>English &amp; Deutsch</li><li>Desktop &amp; mobile</li></ul>
+  <span class="url">towue.github.io/Mini-RPG-Test/lumen-isle</span>
+</section>
+</body>
+</html>
